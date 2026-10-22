@@ -55,7 +55,13 @@
 ;   - Invoice templates v22..v28 («نهلة الخليج» = choice 21, «البركة» = choice 22),
 ;     customer statements 4..23 (stamp on all), receipt vouchers 16..23,
 ;     embedded Noto Naskh Arabic fonts.
-#define MyAppVersion "4.15.0"
+; v4.16.0 (2026-10-22): UI/print-only, NO schema change (full_schema.sql and
+;   schema_bootstrap.py byte-identical to v4.15.0; last migration still 023):
+;   - Invoice templates «أفنان جيزان» (v29), «بنشر» (v30), «ثمار اليرموك» (v31) on
+;     both pickers; «موسم الفاكهة» re-shown; picker widened to three columns.
+;   - Customer statement 24 (opening balance, read-only), embedded Inter/Cairo/
+;     DejaVu fonts.
+#define MyAppVersion "4.16.0"
 #define MyAppPublisher "PHASEINV2"
 #define MyAppExeName "PHASEINV2.exe"
 #define ConfigExeName "phaseinv2-config.exe"

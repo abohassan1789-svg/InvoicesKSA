@@ -81,6 +81,13 @@ from app.ui.screens.saudi_invoice_print_v28 import build_invoice_html_v28
 from app.ui.screens.saudi_invoice_print_v29 import build_invoice_html_v29
 from app.ui.screens.saudi_invoice_print_v30 import build_invoice_html_v30
 from app.ui.screens.saudi_invoice_print_v31 import build_invoice_html_v31
+from app.ui.screens.saudi_invoice_print_v32 import build_invoice_html_v32
+from app.ui.screens.saudi_invoice_print_v33 import build_invoice_html_v33
+from app.ui.screens.saudi_invoice_print_v34 import build_invoice_html_v34
+from app.ui.screens.saudi_invoice_print_v35 import build_invoice_html_v35
+from app.ui.screens.saudi_invoice_print_v36 import build_invoice_html_v36
+from app.ui.screens.saudi_invoice_print_v37 import build_invoice_html_v37
+from app.ui.screens.saudi_invoice_print_v38 import build_invoice_html_v38
 
 # Warm-amber identity (النموذج السادس).
 _BROWN = "#7c2d12"
@@ -1721,6 +1728,48 @@ def build_phase1_invoice_yarmouk(data: dict[str, Any]) -> str:
     return build_invoice_html_v31({**data, "qr_payload": _phase1_qr_payload(data)})
 
 
+def build_phase1_invoice_shiyam(data: dict[str, Any]) -> str:
+    """«شيم5» — the replica of the user's «شركة شيم المجد للتجارة» invoice
+    (:func:`build_invoice_html_v32`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v32({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
+def build_phase1_invoice_ghuyum(data: dict[str, Any]) -> str:
+    """«غيوم» — the replica of the user's «مؤسسة غيوم المنارة» invoice
+    (:func:`build_invoice_html_v33`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v33({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
+def build_phase1_invoice_sharaka(data: dict[str, Any]) -> str:
+    """«شراكة المستقبل3» — the replica of the user's «مجموعة شراكة المستقبل للتجارة» invoice
+    (:func:`build_invoice_html_v34`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v34({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
+def build_phase1_invoice_jood_acc(data: dict[str, Any]) -> str:
+    """«جود اكسسوار» — the replica of the user's «مؤسسة جود محمد صالح للتجارة» (اكسسوارات) invoice
+    (:func:`build_invoice_html_v35`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v35({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
+def build_phase1_invoice_jood_fab(data: dict[str, Any]) -> str:
+    """«جود اقمشة» — the replica of the user's «مؤسسة جود محمد صالح للتجارة» (أقمشة) invoice
+    (:func:`build_invoice_html_v36`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v36({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
+def build_phase1_invoice_rukn(data: dict[str, Any]) -> str:
+    """«ركن نصر» — the replica of the user's «مؤسسة الركن الذهبي النادر» invoice
+    (:func:`build_invoice_html_v37`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v37({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
+def build_phase1_invoice_tamwinat(data: dict[str, Any]) -> str:
+    """«تموينات» — the replica of the user's «تموينات مناير المهد للتجارة» invoice
+    (:func:`build_invoice_html_v38`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v38({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
 # ----------------------------------------------------------------------
 # Phase-2 native layouts (النموذج الأول → الثامن) reused inside «مرحلة أولى»
 # ----------------------------------------------------------------------
@@ -1839,6 +1888,18 @@ PHASE1_TEMPLATE_OPTIONS: tuple[str, ...] = (
     # «ثمار اليرموك» (v31) — نسخة من PDF فاتورة «شركة ثمار اليرموك» (طلب 2026-10-22)؛
     # هنا بـ QR المرحلة الأولى (تاجات ١–٥).
     "ثمار اليرموك",
+    # ستة نماذج طبق الأصل من PDF فواتير Access أرسلها المستخدم (2026-10-23)، بأسماء
+    # ملفاتها (شيم5/غيوم/شراكة المستقبل3/جود اكسسوار/جود اقمشة/ركن نصر = v32–v37)؛
+    # هنا بـ QR المرحلة الأولى (تاجات ١–٥).
+    "شيم5",
+    "غيوم",
+    "شراكة المستقبل3",
+    "جود اكسسوار",
+    "جود اقمشة",
+    "ركن نصر",
+    # «تموينات» (v38) — نسخة من PDF فاتورة «تموينات مناير المهد للتجارة» (2026-10-24)؛
+    # هنا بـ QR المرحلة الأولى (تاجات ١–٥).
+    "تموينات",
 )
 
 # 1-based template index -> its HTML builder (None = reserved / not built yet).
@@ -1875,6 +1936,13 @@ _PHASE1_BUILDERS: dict[int, Callable[[dict[str, Any]], str]] = {
     24: build_phase1_invoice_afnan,    # v29 «أفنان جيزان», Phase-1 QR (added 2026-10-21)
     25: build_phase1_invoice_banshar,  # v30 «بنشر», Phase-1 QR (added 2026-10-22)
     26: build_phase1_invoice_yarmouk,  # v31 «ثمار اليرموك», Phase-1 QR (added 2026-10-22)
+    27: build_phase1_invoice_shiyam,       # v32 «شيم5», Phase-1 QR (added 2026-10-23)
+    28: build_phase1_invoice_ghuyum,       # v33 «غيوم», Phase-1 QR (added 2026-10-23)
+    29: build_phase1_invoice_sharaka,      # v34 «شراكة المستقبل3», Phase-1 QR (added 2026-10-23)
+    30: build_phase1_invoice_jood_acc,     # v35 «جود اكسسوار», Phase-1 QR (added 2026-10-23)
+    31: build_phase1_invoice_jood_fab,     # v36 «جود اقمشة», Phase-1 QR (added 2026-10-23)
+    32: build_phase1_invoice_rukn,         # v37 «ركن نصر», Phase-1 QR (added 2026-10-23)
+    33: build_phase1_invoice_tamwinat,     # v38 «تموينات», Phase-1 QR (added 2026-10-24)
 }
 
 

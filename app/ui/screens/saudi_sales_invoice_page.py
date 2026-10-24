@@ -2649,6 +2649,16 @@ class SaudiSalesInvoicePage(QWidget):
         from app.ui.screens.saudi_invoice_print_v30 import build_invoice_html_v30
         # «ثمار اليرموك» (v31) — نسخة من PDF فاتورة «شركة ثمار اليرموك» (2026-10-22).
         from app.ui.screens.saudi_invoice_print_v31 import build_invoice_html_v31
+        # شيم5/غيوم/شراكة المستقبل3/جود اكسسوار/جود اقمشة/ركن نصر (v32–v37) — نسخ من
+        # PDF فواتير Access أرسلها المستخدم (2026-10-23).
+        from app.ui.screens.saudi_invoice_print_v32 import build_invoice_html_v32
+        from app.ui.screens.saudi_invoice_print_v33 import build_invoice_html_v33
+        from app.ui.screens.saudi_invoice_print_v34 import build_invoice_html_v34
+        from app.ui.screens.saudi_invoice_print_v35 import build_invoice_html_v35
+        from app.ui.screens.saudi_invoice_print_v36 import build_invoice_html_v36
+        from app.ui.screens.saudi_invoice_print_v37 import build_invoice_html_v37
+        # «تموينات» (v38) — نسخة من PDF فاتورة «تموينات مناير المهد للتجارة» (2026-10-24).
+        from app.ui.screens.saudi_invoice_print_v38 import build_invoice_html_v38
         # النماذج التاسع/العاشر/الحادي عشر = أول ثلاثة تصاميم من «مرحلة أولى» بنفس
         # الشكل، لكن بـ QR المرحلة الثانية الموقّع (٩ تاجات) عند الطباعة من هنا.
         from app.ui.screens.saudi_invoice_print_phase1 import (
@@ -2682,6 +2692,13 @@ class SaudiSalesInvoicePage(QWidget):
             "أفنان جيزان",          # v29، بـ QR المرحلة الثانية الموقّع
             "بنشر",                 # v30، بـ QR المرحلة الثانية الموقّع
             "ثمار اليرموك",         # v31، بـ QR المرحلة الثانية الموقّع
+            "شيم5",               # v32، بـ QR المرحلة الثانية الموقّع
+            "غيوم",               # v33، بـ QR المرحلة الثانية الموقّع
+            "شراكة المستقبل3",    # v34، بـ QR المرحلة الثانية الموقّع
+            "جود اكسسوار",        # v35، بـ QR المرحلة الثانية الموقّع
+            "جود اقمشة",          # v36، بـ QR المرحلة الثانية الموقّع
+            "ركن نصر",            # v37، بـ QR المرحلة الثانية الموقّع
+            "تموينات",            # v38، بـ QR المرحلة الثانية الموقّع
         )
         choice = choose_invoice_template(parent or self, action_label, options, orientation="vertical")
         if choice is None:
@@ -2714,6 +2731,13 @@ class SaudiSalesInvoicePage(QWidget):
             24: build_invoice_html_v29,       # «أفنان جيزان»
             25: build_invoice_html_v30,       # «بنشر»
             26: build_invoice_html_v31,       # «ثمار اليرموك»
+            27: build_invoice_html_v32,       # «شيم5»
+            28: build_invoice_html_v33,       # «غيوم»
+            29: build_invoice_html_v34,       # «شراكة المستقبل3»
+            30: build_invoice_html_v35,       # «جود اكسسوار»
+            31: build_invoice_html_v36,       # «جود اقمشة»
+            32: build_invoice_html_v37,       # «ركن نصر»
+            33: build_invoice_html_v38,       # «تموينات»
         }.get(choice, build_invoice_html)
 
     def print_menu_actions(self) -> "tuple[tuple[str, str, str, Callable[[], None]], ...]":

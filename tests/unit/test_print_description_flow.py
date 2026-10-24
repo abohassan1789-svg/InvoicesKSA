@@ -28,6 +28,13 @@ _BUILDERS = [
     ("saudi_invoice_print_v29", "build_invoice_html_v29", "وصف الصنف"),
     ("saudi_invoice_print_v30", "build_invoice_html_v30", "وصف الصنف"),
     ("saudi_invoice_print_v31", "build_invoice_html_v31", "وصف الصنف"),
+    ("saudi_invoice_print_v32", "build_invoice_html_v32", "وصف الصنف"),
+    ("saudi_invoice_print_v33", "build_invoice_html_v33", "وصف الصنف"),
+    ("saudi_invoice_print_v34", "build_invoice_html_v34", "الوصف"),
+    ("saudi_invoice_print_v35", "build_invoice_html_v35", "وصف الصنف"),
+    ("saudi_invoice_print_v36", "build_invoice_html_v36", "وصف الصنف"),
+    ("saudi_invoice_print_v37", "build_invoice_html_v37", "وصف الصنف"),
+    ("saudi_invoice_print_v38", "build_invoice_html_v38", "وصف الصنف"),
 ]
 _IDS = [fn for _m, fn, _t in _BUILDERS]
 

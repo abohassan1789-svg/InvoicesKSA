@@ -9,8 +9,7 @@ no ZATCA QR, so every layout is offered, unchanged, in BOTH pickers — Phase-2'
 Every layout carries exactly what the user listed for the voucher:
 
 * the seller on top (name · السجل التجاري · الرقم الضريبي · address) beside the
-  company logo — a dashed «الشعار» placeholder keeps its place when the company
-  has none;
+  company logo — nothing at all when the company has none;
 * اسم العميل · المبلغ (figures + words in «ريال سعودي» and «هللة») · رقم فاتورة
   البيع · البيان / ملاحظات;
 * at the very bottom the signature on one side (right) and the company stamp on
@@ -118,21 +117,18 @@ def _fields(data: dict[str, Any]) -> dict[str, str]:
 
 
 def _logo(data: dict[str, Any], size: int, color: str, bg: str = "none") -> str:
-    """The company logo in a ``size``-px box, or the dashed «الشعار» placeholder."""
+    """The company logo in a ``size``-px box, or ``""`` when the company has none.
+
+    No placeholder at the user's request (2026-10-25): a printed voucher showed
+    the dashed «الشعار» box to the customer. ``color`` / ``bg`` are kept so the
+    eight layouts' calls stay as they are.
+    """
     uri = company_logo_data_uri(data.get("seller") or {})
-    if uri:
-        return (
-            f'<img src="{uri}" alt="logo" style="width:{size}px;height:{size}px;'
-            f'object-fit:contain;display:block;flex:none;">'
-        )
+    if not uri:
+        return ""
     return (
-        f'<svg width="{size}" height="{size}" viewBox="0 0 60 60" style="flex:none;display:block">'
-        f'<rect x="1.5" y="1.5" width="57" height="57" rx="8" fill="{bg}" stroke="{color}" '
-        f'stroke-width="1.5" stroke-dasharray="4 3"/>'
-        f'<path d="M30 13c7 6 7 14 0 20c-7-6-7-14 0-20zM18 26c8 1 12 6 12 13c-8-1-12-6-12-13z'
-        f'M42 26c-8 1-12 6-12 13c8-1 12-6 12-13z" fill="{color}" opacity=".85"/>'
-        f'<text x="30" y="52" text-anchor="middle" font-size="8.5" fill="{color}" '
-        f"font-family=\"Tajawal,sans-serif\">الشعار</text></svg>"
+        f'<img src="{uri}" alt="logo" style="width:{size}px;height:{size}px;'
+        f'object-fit:contain;display:block;flex:none;">'
     )
 
 

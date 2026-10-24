@@ -555,11 +555,21 @@ def test_gallery_voucher_prints_every_requested_field(label, builder):
     html = builder({**_GALLERY_DATA, "issue_date": datetime.date(2026, 10, 20)})
     # Read it as printed text: «سند<br>قبض» and the one-digit-per-box slip.
     html = re.sub(r"<[^>]+>", "", html.replace("<br>", " "))
-    for needle in ("شركة زيادة البركة التجارية", "7009631370", "311369317100003", "الشعار",
+    for needle in ("شركة زيادة البركة التجارية", "7009631370", "311369317100003",
                    "سند قبض", "172", "20/10/2026", "شركة النقيب للإنارة الحديثة",
                    "ريالاً سعودياً", "هللة", "877", "دفعة من قيمة فاتورة المبيعات", "التوقيع"):
         assert needle in html, (label, needle)
     assert "12,486.75" in html or "12486.75" in html, label
+
+
+@pytest.mark.parametrize("label, builder", GALLERY_VOUCHER_TEMPLATES)
+def test_gallery_voucher_logo_only_when_the_company_has_one(label, builder):
+    """No logo → no «الشعار» placeholder box at all; a stored logo → its <img>."""
+    bare = builder(_GALLERY_DATA)
+    assert "الشعار" not in bare and 'alt="logo"' not in bare, label
+    seller = {**_GALLERY_DATA["seller"], "logo": b"\x89PNG-test", "logo_mime": "image/png"}
+    with_logo = builder({**_GALLERY_DATA, "seller": seller})
+    assert 'alt="logo"' in with_logo and "data:image/png;base64," in with_logo, label
 
 
 @pytest.mark.parametrize("label, builder", GALLERY_VOUCHER_TEMPLATES)

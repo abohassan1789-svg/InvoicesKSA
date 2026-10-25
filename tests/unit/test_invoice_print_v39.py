@@ -156,6 +156,17 @@ def test_stamp_takes_room_from_the_last_page():
     assert build_invoice_html_v39(_data(8, show_stamp=True)).count("data-sheet") == 2
 
 
+def test_full_national_address_wraps_instead_of_being_cut():
+    address = ("مكة المكرمة - حي بطحاء قريش - شارع علي بن منظور - مبنى 2978 - الرقم الفرعي 8394"
+               " - الرمز البريدي 24361")
+    html = build_invoice_html_v39(_data(customer={**_data()["customer"], "address": address}))
+    cell = re.search(r'<div style="([^"]*)">' + re.escape(address) + "</div>", html)
+    assert cell, "address printed whole, in one wrapping block"
+    style = cell.group(1)
+    assert "overflow-wrap:anywhere" in style and "white-space:nowrap" not in style
+    assert float(re.search(r"font-size:([\d.]+)px", style).group(1)) >= 8.0 * 4 / 3
+
+
 def test_long_names_grow_their_rows():
     long_name = "شراع سنتافي اصلي مع كامل الملحقات والتركيب لون اسود " * 2
     html = build_invoice_html_v39(_data(lines=[_line("A", long_name, 1, "10.00")]))

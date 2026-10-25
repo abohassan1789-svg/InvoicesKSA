@@ -199,6 +199,11 @@ def _one_line(text: Any) -> str:
     return " - ".join(part.strip() for part in str(text or "").splitlines() if part.strip())
 
 
+def _ems(text: str) -> float:
+    """Estimated width of ``text`` in ems (see :func:`_fit`)."""
+    return sum(0.23 if ch == " " else 0.45 if "؀" <= ch <= "ۿ" else 0.52 for ch in text)
+
+
 def _fit(text: str, width: float, size: float) -> float:
     """Font size (pt) at which one line of Calibri Bold ``text`` fits ``width`` pt.
 
@@ -207,7 +212,7 @@ def _fit(text: str, width: float, size: float) -> float:
     space — generous, so a line that fits keeps the source size and only a really
     long one shrinks.
     """
-    ems = sum(0.23 if ch == " " else 0.45 if "؀" <= ch <= "ۿ" else 0.52 for ch in text)
+    ems = _ems(text)
     if not ems or ems * size <= width:
         return size
     return round(max(size * 0.6, width / ems), 2)
@@ -257,6 +262,23 @@ def _wrap(left: float, top: float, width: float, size: float, lines: int, body: 
             f'width:{_p(width)}px; max-height:{_p(lh * lines)}px; overflow:hidden; '
             f'direction:{"rtl" if rtl else "ltr"}; text-align:{align}; font-size:{_p(size)}px; '
             f'line-height:{_p(lh)}px; overflow-wrap:anywhere;">{body}</div>')
+
+
+def _centred_block(centre: float, top: float, left: float, right: float, size: float, text: str) -> str:
+    """A value centred on the source's ``centre`` on its one line when it fits; a longer
+    one (a full national address) wraps onto up to three lines between its captions
+    (``left``–``right``), centred on that line, shrinking only if three lines at the
+    source size are not enough — never cut off."""
+    width = right - left
+    ems = _ems(text)
+    if not ems or ems * size <= min(centre - left, right - centre) * 2:
+        return _ctext(centre, top, width, size, f"<bdi>{_esc(text)}</bdi>", rtl=True)
+    # 0.85 of each line counted as usable: word wrapping leaves ragged ends.
+    size = min(size, round(3 * 0.85 * width / ems, 2))
+    lines = min(3, -(-int(ems * size * 100) // int(0.85 * width * 100)))
+    lh = round(size * 1.05, 2)
+    block_top = top + size / 2 - lines * lh / 2
+    return _wrap(left, block_top, width, size, 3, _esc(text), rtl=True, align="center")
 
 
 def _header_html(data: dict[str, Any]) -> str:
@@ -329,10 +351,10 @@ def _header_html(data: dict[str, Any]) -> str:
     out.append(_ctext(452.4, 223.7, 150.0, 9.99, f'<bdi dir="ltr">{_esc(data.get("invoice_number"))}</bdi>'))
     out.append(_rtext(580.5, 223.6, 60.0, 9.99, "رقم الفاتورة :"))
     out.append(_text(323.0, 258.4, 60.0, 9.99, "Client Name :"))
-    out.append(_wrap(382.0, 250.7, 154.0, 9.99, 2, _esc(customer_name), rtl=True, align="center"))
+    out.append(_wrap(388.0, 250.7, 142.0, 9.99, 2, _esc(customer_name), rtl=True, align="center"))
     out.append(_rtext(580.5, 258.4, 50.0, 9.99, "اسم العميل :"))
     out.append(_text(323.0, 293.1, 70.0, 9.99, "Client Address :"))
-    out.append(_ctext(462.65, 293.2, 140.0, _fit(address, 140.0, 9.99), f"<bdi>{_esc(address)}</bdi>", rtl=True))
+    out.append(_centred_block(462.65, 293.2, 392.0, 525.0, 9.99, address))
     out.append(_rtext(580.4, 293.1, 55.0, 9.99, "عنوان العميل :"))
     for top in (245.3, 279.9, 314.1):
         out.append(_dots(35.1, 294.8, top))

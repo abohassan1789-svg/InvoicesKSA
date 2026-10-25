@@ -52,6 +52,7 @@ from app.ui.screens.saudi_invoice_print_v35 import build_invoice_html_v35
 from app.ui.screens.saudi_invoice_print_v36 import build_invoice_html_v36
 from app.ui.screens.saudi_invoice_print_v37 import build_invoice_html_v37
 from app.ui.screens.saudi_invoice_print_v38 import build_invoice_html_v38
+from app.ui.screens.saudi_invoice_print_v39 import build_invoice_html_v39
 from app.ui.screens.saudi_invoice_print_phase1 import (
     build_phase1_design1_phase2,
     build_phase1_design2_phase2,
@@ -107,6 +108,7 @@ _PHASE2_EXTRA_OPTIONS = (
     "جود اقمشة",
     "ركن نصر",
     "تموينات",  # «تموينات مناير المهد» replica, added 2026-10-24
+    "الفتج2",  # «مؤسسة فؤاد صالح» Access replica, added 2026-10-25
 )
 
 _PHASE2_EXTRA_BUILDERS = {
@@ -135,6 +137,7 @@ _PHASE2_EXTRA_BUILDERS = {
     31: build_invoice_html_v36,  # «جود اقمشة» replica, added 2026-10-23
     32: build_invoice_html_v37,  # «ركن نصر» replica, added 2026-10-23
     33: build_invoice_html_v38,  # «تموينات» replica, added 2026-10-24
+    34: build_invoice_html_v39,  # «الفتج2» replica, added 2026-10-25
 }
 
 # Hidden from BOTH pickers (Phase-2 and «مرحلة أولى») on 2026-10-17 —
@@ -208,7 +211,7 @@ def test_phase2_picker_offers_exactly_the_expected_options(page, monkeypatch):
     assert len(captured["options"]) == len(_EXPECTED) + len(_PHASE2_EXTRA_BUILDERS)
     for hidden in ("المتكاملة", "الإسناد الماسي", "اقاسيم") + _HIDDEN_REPLICAS:
         assert hidden not in captured["options"]
-    assert captured["options"][-1] == "تموينات"
+    assert captured["options"][-1] == "الفتج2"
 
 
 
@@ -334,7 +337,7 @@ def test_phase1_rosters_are_complete():
     new option can never silently fall through to «قيد الإنشاء». The invoice roster
     now mirrors the first 11 Phase-2 templates (المتكاملة/الإسناد الماسي/اقاسيم
     hidden per user request)."""
-    assert len(PHASE1_TEMPLATE_OPTIONS) == len(_PHASE1_BUILDERS) == 33
+    assert len(PHASE1_TEMPLATE_OPTIONS) == len(_PHASE1_BUILDERS) == 34
     for hidden in _HIDDEN_REPLICAS:
         assert hidden not in PHASE1_TEMPLATE_OPTIONS
     assert len(PHASE1_VOUCHER_TEMPLATE_OPTIONS) == len(_PHASE1_VOUCHER_BUILDERS) == 20
@@ -393,6 +396,7 @@ def test_phase1_invoice_roster_mirrors_phase2(page, monkeypatch):
         "جود اقمشة",
         "ركن نصر",
         "تموينات",
+        "الفتج2",
     )
 
 
@@ -640,7 +644,7 @@ def test_both_pickers_offer_the_same_names(page, monkeypatch):
     )
     page._choose_invoice_builder("المعاينة")
     assert captured["options"] == PHASE1_TEMPLATE_OPTIONS
-    assert len(PHASE1_TEMPLATE_OPTIONS) == 33
+    assert len(PHASE1_TEMPLATE_OPTIONS) == 34
 
 
 def test_phase2_model13_is_phase1_v5_with_the_signed_qr(monkeypatch):
@@ -674,6 +678,7 @@ def test_phase2_model13_is_phase1_v5_with_the_signed_qr(monkeypatch):
         (31, "build_phase1_invoice_jood_fab", "build_invoice_html_v36"),
         (32, "build_phase1_invoice_rukn", "build_invoice_html_v37"),
         (33, "build_phase1_invoice_tamwinat", "build_invoice_html_v38"),
+        (34, "build_phase1_invoice_fatg", "build_invoice_html_v39"),
     ],
 )
 def test_phase1_new_designs_swap_in_the_phase1_qr(monkeypatch, choice, wrapper_name, raw_name):

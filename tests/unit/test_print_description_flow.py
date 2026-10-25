@@ -35,6 +35,7 @@ _BUILDERS = [
     ("saudi_invoice_print_v36", "build_invoice_html_v36", "وصف الصنف"),
     ("saudi_invoice_print_v37", "build_invoice_html_v37", "وصف الصنف"),
     ("saudi_invoice_print_v38", "build_invoice_html_v38", "وصف الصنف"),
+    ("saudi_invoice_print_v39", "build_invoice_html_v39", "وصف الصنف"),
 ]
 _IDS = [fn for _m, fn, _t in _BUILDERS]
 
@@ -64,6 +65,8 @@ def _data(show: bool | None, lines: list[dict] | None = None) -> dict:
         "totals": {"subtotal": Decimal("40.00"), "discount": Decimal("0"), "taxable": Decimal("40.00"),
                    "vat": Decimal("6.00"), "total": Decimal("46.00")},
         "show_unit": True, "show_stamp": False, "qr_payload": "AQ1URVNU",
+        # «بنشر» and «الفتج2» print the print time to the second; pinned so two builds compare equal.
+        "printed_at": "05-01-2026 10:30:00 AM",
     }
     if show is not None:
         data["show_description"] = show

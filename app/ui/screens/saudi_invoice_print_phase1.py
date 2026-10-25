@@ -88,6 +88,7 @@ from app.ui.screens.saudi_invoice_print_v35 import build_invoice_html_v35
 from app.ui.screens.saudi_invoice_print_v36 import build_invoice_html_v36
 from app.ui.screens.saudi_invoice_print_v37 import build_invoice_html_v37
 from app.ui.screens.saudi_invoice_print_v38 import build_invoice_html_v38
+from app.ui.screens.saudi_invoice_print_v39 import build_invoice_html_v39
 
 # Warm-amber identity (النموذج السادس).
 _BROWN = "#7c2d12"
@@ -1770,6 +1771,12 @@ def build_phase1_invoice_tamwinat(data: dict[str, Any]) -> str:
     return build_invoice_html_v38({**data, "qr_payload": _phase1_qr_payload(data)})
 
 
+def build_phase1_invoice_fatg(data: dict[str, Any]) -> str:
+    """«الفتج2» — the replica of the user's «مؤسسة فؤاد صالح بن يحيى مهدي التجارية» invoice
+    (:func:`build_invoice_html_v39`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v39({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
 # ----------------------------------------------------------------------
 # Phase-2 native layouts (النموذج الأول → الثامن) reused inside «مرحلة أولى»
 # ----------------------------------------------------------------------
@@ -1900,6 +1907,9 @@ PHASE1_TEMPLATE_OPTIONS: tuple[str, ...] = (
     # «تموينات» (v38) — نسخة من PDF فاتورة «تموينات مناير المهد للتجارة» (2026-10-24)؛
     # هنا بـ QR المرحلة الأولى (تاجات ١–٥).
     "تموينات",
+    # «الفتج2» (v39) — نسخة من PDF فاتورة «مؤسسة فؤاد صالح» (2026-10-25)، تقرير Access
+    # الذي أُخذ منه «النموذج الثالث» كما يُطبع الآن؛ هنا بـ QR المرحلة الأولى (تاجات ١–٥).
+    "الفتج2",
 )
 
 # 1-based template index -> its HTML builder (None = reserved / not built yet).
@@ -1943,6 +1953,7 @@ _PHASE1_BUILDERS: dict[int, Callable[[dict[str, Any]], str]] = {
     31: build_phase1_invoice_jood_fab,     # v36 «جود اقمشة», Phase-1 QR (added 2026-10-23)
     32: build_phase1_invoice_rukn,         # v37 «ركن نصر», Phase-1 QR (added 2026-10-23)
     33: build_phase1_invoice_tamwinat,     # v38 «تموينات», Phase-1 QR (added 2026-10-24)
+    34: build_phase1_invoice_fatg,         # v39 «الفتج2», Phase-1 QR (added 2026-10-25)
 }
 
 

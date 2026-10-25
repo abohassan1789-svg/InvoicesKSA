@@ -2659,6 +2659,8 @@ class SaudiSalesInvoicePage(QWidget):
         from app.ui.screens.saudi_invoice_print_v37 import build_invoice_html_v37
         # «تموينات» (v38) — نسخة من PDF فاتورة «تموينات مناير المهد للتجارة» (2026-10-24).
         from app.ui.screens.saudi_invoice_print_v38 import build_invoice_html_v38
+        # «الفتج2» (v39) — نسخة من PDF فاتورة «مؤسسة فؤاد صالح» (2026-10-25).
+        from app.ui.screens.saudi_invoice_print_v39 import build_invoice_html_v39
         # النماذج التاسع/العاشر/الحادي عشر = أول ثلاثة تصاميم من «مرحلة أولى» بنفس
         # الشكل، لكن بـ QR المرحلة الثانية الموقّع (٩ تاجات) عند الطباعة من هنا.
         from app.ui.screens.saudi_invoice_print_phase1 import (
@@ -2699,6 +2701,7 @@ class SaudiSalesInvoicePage(QWidget):
             "جود اقمشة",          # v36، بـ QR المرحلة الثانية الموقّع
             "ركن نصر",            # v37، بـ QR المرحلة الثانية الموقّع
             "تموينات",            # v38، بـ QR المرحلة الثانية الموقّع
+            "الفتج2",             # v39، بـ QR المرحلة الثانية الموقّع
         )
         choice = choose_invoice_template(parent or self, action_label, options, orientation="vertical")
         if choice is None:
@@ -2738,6 +2741,7 @@ class SaudiSalesInvoicePage(QWidget):
             31: build_invoice_html_v36,       # «جود اقمشة»
             32: build_invoice_html_v37,       # «ركن نصر»
             33: build_invoice_html_v38,       # «تموينات»
+            34: build_invoice_html_v39,       # «الفتج2»
         }.get(choice, build_invoice_html)
 
     def print_menu_actions(self) -> "tuple[tuple[str, str, str, Callable[[], None]], ...]":

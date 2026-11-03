@@ -626,6 +626,7 @@ CREATE TABLE IF NOT EXISTS public.sales_invoice_lines (
     product_name_snapshot character varying(255) NOT NULL,
     unit_code character varying(20) DEFAULT 'PCE'::character varying NOT NULL,
     item_description character varying(500),
+    karat character varying(10),
     quantity numeric(18,6) NOT NULL,
     unit_price numeric(18,6) NOT NULL,
     line_amount_before_vat numeric(18,2) NOT NULL,
@@ -1559,6 +1560,14 @@ ALTER TABLE public.sales_invoice_lines ADD COLUMN IF NOT EXISTS unit_name charac
 -- «الوصف / Description» column (e.g. «موضي عقيل»). Optional; never sent to ZATCA.
 --
 ALTER TABLE public.sales_invoice_lines ADD COLUMN IF NOT EXISTS item_description character varying(500);
+
+--
+-- sales_invoice_lines.karat: «العيار» of a gold line (21K / 18K / 22K / 24K),
+-- picked on the invoice screen when «إظهار أعمدة الذهب» is ticked and printed by
+-- «نموذج الذهب» (there the quantity is the weight and the unit price the
+-- making charge). Optional; never sent to ZATCA.
+--
+ALTER TABLE public.sales_invoice_lines ADD COLUMN IF NOT EXISTS karat character varying(10);
 
 -- Invoice-level percentage discount.  Defaults preserve every historical invoice:
 -- 0% discount, no discount amount, and the old pre-tax subtotal as its tax base.

@@ -109,6 +109,11 @@ MAX_PRODUCT_CODE_LEN = 100           # product_code_snapshot varchar(100)
 MAX_PRODUCT_NAME_LEN = 255           # product_name_snapshot varchar(255)
 MAX_ITEM_DESCRIPTION_LEN = 500       # item_description varchar(500) — وصف الصنف
 
+# «العيار» of a gold line (karat varchar(10), nullable). Picked from this fixed
+# list on the invoice screen when «إظهار أعمدة الذهب» is ticked; printed by
+# «نموذج الذهب». Order = the user's (2026-10-30): 21K first, the common one.
+KARAT_OPTIONS: tuple[str, ...] = ("21K", "18K", "22K", "24K")
+
 # --- header columns the application is allowed to write ----------------------
 # ``id`` (IDENTITY), ``created_at``/``updated_at`` (DB defaults), ``row_version``
 # (DB-managed) and the approval columns are intentionally excluded here.
@@ -182,6 +187,7 @@ LINE_INSERT_COLUMNS: tuple[str, ...] = (
     "unit_code",
     "unit_name",
     "item_description",
+    "karat",
     "quantity",
     "unit_price",
     "line_amount_before_vat",

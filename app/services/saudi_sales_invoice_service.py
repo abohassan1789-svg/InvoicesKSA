@@ -34,6 +34,7 @@ from app.models.sales_invoice import (
     MAX_PRODUCT_CODE_LEN,
     MAX_PRODUCT_NAME_LEN,
     MAX_ITEM_DESCRIPTION_LEN,
+    KARAT_OPTIONS,
     MAX_INVOICE_DISCOUNT_RATE,
     MONEY_QUANT,
     PAYMENT_CASH,
@@ -307,6 +308,13 @@ class SaudiSalesInvoiceService:
                 f"{label}: وصف الصنف يجب ألا يزيد عن {MAX_ITEM_DESCRIPTION_LEN} حرفًا."
             )
 
+        # «العيار» of a gold line: optional, one of KARAT_OPTIONS («21k» → «21K»).
+        karat = str(raw.get("karat") or "").strip().upper() or None
+        if karat is not None and karat not in KARAT_OPTIONS:
+            raise SaudiSalesInvoiceValidationError(
+                f"{label}: العيار يجب أن يكون واحدًا من: {'، '.join(KARAT_OPTIONS)}."
+            )
+
         amounts = self.compute_line_amounts(quantity, unit_price, vat_rate)
         return {
             "product_id": int(product["id"]) if product is not None else None,
@@ -317,6 +325,7 @@ class SaudiSalesInvoiceService:
             # Separate from unit_code (the ZATCA UOM code); optional (None allowed).
             "unit_name": (str(raw.get("unit_name")).strip() or None) if raw.get("unit_name") else None,
             "item_description": description,
+            "karat": karat,
             "quantity": quantity,
             "unit_price": unit_price,
             "vat_category_code": DEFAULT_VAT_CATEGORY,

@@ -56,6 +56,11 @@ foreach ($f in @($IssPath, $AppSpec, $ConfigSpec, $Constraints)) {
     if (-not (Test-Path $f)) { throw "Missing build input: $f" }
 }
 
+# app.spec's collect_submodules('app') imports ``app`` from the CURRENT directory.
+# Started from anywhere else it silently finds nothing and only the statically
+# imported modules ship (2026-11-03: 70 modules missing). Always build from here.
+Set-Location $ProjectRoot
+
 # --- locate Python ----------------------------------------------------------
 if (-not $PythonExe) {
     $known = 'C:\Users\hp\AppData\Local\Programs\Python\Python311\python.exe'
@@ -183,6 +188,14 @@ $templateModules = @(
 foreach ($m in $templateModules) {
     $checks["print template: $m"] = (Test-Path (Join-Path $screensDir $m))
 }
+# Every app module in the source tree must be in the bundle as a file (the spec
+# collects them all); a short list means collect_submodules('app') found nothing.
+$notBundled = @(Get-ChildItem -Path (Join-Path $ProjectRoot 'app') -Recurse -Filter '*.py' |
+    Where-Object { $_.FullName -notlike '*\__pycache__\*' } |
+    ForEach-Object { $_.FullName.Substring($ProjectRoot.Length + 1) } |
+    Where-Object { -not (Test-Path (Join-Path $internal $_)) })
+$checks['every app module bundled'] = ($notBundled.Count -eq 0)
+foreach ($m in $notBundled) { Write-Err "app module not bundled: $m" }
 $assetsDir = Join-Path $internal 'app\ui\assets\saudi_invoice'
 foreach ($a in @('atyaf_header.png', 'atyaf_footer.png', 'riyal_symbol.png', 'mawsim_fruitseason_logo.png',
                   'noto_naskh_arabic_regular.woff2', 'noto_naskh_arabic_bold.woff2',

@@ -61,7 +61,14 @@
 ;     both pickers; «موسم الفاكهة» re-shown; picker widened to three columns.
 ;   - Customer statement 24 (opening balance, read-only), embedded Inter/Cairo/
 ;     DejaVu fonts.
-#define MyAppVersion "4.16.0"
+; v4.17.0 (2026-11-03): ADDITIVE schema only, safe for a returning client's DB:
+;   - sales_invoice_lines.karat (العيار, nullable varchar(10)) — the ONLY schema change;
+;     existing rows keep every value and get NULL. «إظهار أعمدة الذهب» on the invoice.
+;   - Invoice templates v32..v39 (Access replicas, «تموينات», «الفتج2»), «نموذج الذهب»
+;     (v40), «متكاملة جديد» (v41); المتكاملة/الإسناد الماسي/اقاسيم re-shown.
+;   - Receipt vouchers «سند النخبة» (v13), «سند الذهب» (v14), «سند المتكاملة» (v15);
+;     no placeholder logo when a company has none. Bundled Lato/Readex/Lalezar fonts.
+#define MyAppVersion "4.17.0"
 #define MyAppPublisher "PHASEINV2"
 #define MyAppExeName "PHASEINV2.exe"
 #define ConfigExeName "phaseinv2-config.exe"

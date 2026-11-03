@@ -161,6 +161,13 @@ $templateModules = @(
     'saudi_invoice_print_v27.py', 'saudi_invoice_print_v28.py', 'saudi_invoice_print_kit.py',
     # v4.16.0 (2026-10-22): «أفنان جيزان» (v29), «بنشر» (v30), «ثمار اليرموك» (v31).
     'saudi_invoice_print_v29.py', 'saudi_invoice_print_v30.py', 'saudi_invoice_print_v31.py',
+    # v4.17.0 (2026-11-03): v32..v39 Access replicas, «نموذج الذهب» (v40), «متكاملة جديد» (v41),
+    # vouchers «سند النخبة» (v13), «سند الذهب» (v14), «سند المتكاملة» (v15).
+    'saudi_invoice_print_v32.py', 'saudi_invoice_print_v33.py', 'saudi_invoice_print_v34.py',
+    'saudi_invoice_print_v35.py', 'saudi_invoice_print_v36.py', 'saudi_invoice_print_v37.py',
+    'saudi_invoice_print_v38.py', 'saudi_invoice_print_v39.py', 'saudi_invoice_print_v40.py',
+    'saudi_invoice_print_v41.py', 'saudi_receipt_voucher_print_v13.py',
+    'saudi_receipt_voucher_print_v14.py', 'saudi_receipt_voucher_print_v15.py',
     'saudi_invoice_print_phase1.py', 'saudi_voucher_print_phase1.py',
     'saudi_receipt_voucher_print.py', 'saudi_receipt_voucher_print_v10.py',
     'saudi_receipt_voucher_print_v11.py', 'saudi_receipt_voucher_print_v12.py',
@@ -182,7 +189,11 @@ foreach ($a in @('atyaf_header.png', 'atyaf_footer.png', 'riyal_symbol.png', 'ma
                   'inter_latin_400.woff2', 'inter_latin_600.woff2', 'inter_latin_700.woff2',
                   'inter_latin_800.woff2', 'cairo_arabic_400.woff2', 'cairo_arabic_600.woff2',
                   'cairo_arabic_700.woff2', 'cairo_latin_400.woff2', 'cairo_latin_600.woff2',
-                  'cairo_latin_700.woff2', 'dejavu_sans_arabic.woff2')) {
+                  'cairo_latin_700.woff2', 'dejavu_sans_arabic.woff2',
+                  # v4.17.0
+                  'lalezar_arabic_400.woff2', 'readex_pro_arabic_wght.woff', 'gold_riyal_symbol.png',
+                  'oiic_logo.png', 'lato_medium_latin.woff', 'lato_bold_latin.woff',
+                  'dejavu_sans_bold_arabic.woff')) {
     $checks["print asset: $a"] = (Test-Path (Join-Path $assetsDir $a))
 }
 foreach ($k in $checks.Keys) {

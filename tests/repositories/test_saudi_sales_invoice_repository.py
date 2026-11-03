@@ -157,6 +157,7 @@ def test_save_roundtrip_no_crypto_and_public_untouched():
                 "unit_code": "PCE",
                 "unit_name": "قطعة",
                 "item_description": None,
+                "karat": None,
                 "quantity": Decimal("2"),
                 "unit_price": Decimal("50"),
                 "vat_category_code": "S",

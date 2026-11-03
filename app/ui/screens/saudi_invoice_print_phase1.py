@@ -89,6 +89,8 @@ from app.ui.screens.saudi_invoice_print_v36 import build_invoice_html_v36
 from app.ui.screens.saudi_invoice_print_v37 import build_invoice_html_v37
 from app.ui.screens.saudi_invoice_print_v38 import build_invoice_html_v38
 from app.ui.screens.saudi_invoice_print_v39 import build_invoice_html_v39
+from app.ui.screens.saudi_invoice_print_v40 import build_invoice_html_v40
+from app.ui.screens.saudi_invoice_print_v41 import build_invoice_html_v41
 
 # Warm-amber identity (النموذج السادس).
 _BROWN = "#7c2d12"
@@ -169,8 +171,9 @@ _CSS = """
   }
 """
 
-# A simple hexagon-and-bars emblem, drawn only when the company has no stored
-# logo, so the header stays balanced instead of leaving an empty gap.
+# A simple hexagon-and-bars emblem. No longer drawn for a company without a logo
+# (user 2026-10-31: the logo spot stays hidden until there is a logo); kept for
+# callers that still import it.
 _LOGO_PLACEHOLDER = (
     '<div class="logo-box">'
     '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">'
@@ -322,7 +325,7 @@ def build_phase1_invoice_html(data: dict[str, Any]) -> str:
 
     logo = company_logo_data_uri(seller)
     logo_html = (
-        f'<img class="logo-img" src="{logo}" alt="logo">' if logo else _LOGO_PLACEHOLDER
+        f'<img class="logo-img" src="{logo}" alt="logo">' if logo else ""
     )
     # Phase-1 QR: tags 1–5 by default; the full signed tags 1–9 when this design
     # is rendered from the Phase-2 screen (see _phase1_qr_uri).
@@ -437,11 +440,12 @@ _EMBLEM_SVG = (
 
 
 def _logo_inner(seller: dict[str, Any]) -> str:
-    """The logo chip's inner: the real DB logo if present, else the emblem."""
+    """The logo chip's inner: the real DB logo if present, else nothing — the
+    empty chip is hidden by its ``:empty`` rule (no placeholder emblem)."""
     uri = company_logo_data_uri(seller)
     if uri:
         return f'<img src="{uri}" alt="logo">'
-    return _EMBLEM_SVG
+    return ""
 
 
 def _item_rows_7(lines: list[dict[str, Any]], show_unit: bool = True, show_desc: bool = False) -> str:
@@ -549,6 +553,7 @@ _CSS_V2 = """
     overflow: hidden; color: #125FA8; }
   .logo img, .logo svg { max-width: 64px; max-height: 64px; width: auto; height: auto;
     object-fit: contain; display: block; }
+  .logo:empty { display: none; }
   .metabox { background: rgba(255,255,255,.14); border-radius: 16px; padding: 12px 20px; min-width: 300px; }
   .metarow { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 14px; padding: 5px 0;
     border-bottom: 1px solid rgba(255,255,255,.28); }
@@ -793,6 +798,7 @@ _CSS_V3 = """
     border: 1.5px solid #a7f3d0; color: #059669; display: flex; align-items: center;
     justify-content: center; padding: 16px; }
   .head .logo img, .head .logo svg { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .head .logo:empty { display: none; }
   .rule { height: 2px; background: linear-gradient(90deg, #059669, #a7f3d0 70%, transparent); margin: 18px 0; }
   .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: 12.5px; margin-bottom: 16px; }
   .meta .f .k { font-weight: 700; color: #059669; }
@@ -1032,7 +1038,7 @@ def build_phase1_invoice_html_v4(data: dict[str, Any]) -> str:
     lines = with_print_descriptions(data)
     logo_uri = company_logo_data_uri(seller)
     brand_html = (
-        f'<img src="{logo_uri}" alt="logo">' if logo_uri else _EMBLEM_SVG
+        f'<img src="{logo_uri}" alt="logo">' if logo_uri else ""
     )
     # No dedicated due-date field on the screen — the reference shows it equal to
     # the issue date, so mirror that (a cash sale is due on issue).
@@ -1261,7 +1267,7 @@ def build_phase1_invoice_html_v5(data: dict[str, Any]) -> str:
     seller = data.get("seller") or {}
     lines = with_print_descriptions(data)
     logo_uri = company_logo_data_uri(seller)
-    logo_inner = f'<img src="{logo_uri}" alt="logo">' if logo_uri else '<div class="ph">شعار</div>'
+    logo_inner = f'<img src="{logo_uri}" alt="logo">' if logo_uri else ""
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1777,6 +1783,18 @@ def build_phase1_invoice_fatg(data: dict[str, Any]) -> str:
     return build_invoice_html_v39({**data, "qr_payload": _phase1_qr_payload(data)})
 
 
+def build_phase1_invoice_gold(data: dict[str, Any]) -> str:
+    """«نموذج الذهب» — the replica of the user's gold invoice (أصداف لانا للمعادن
+    الثمينة, :func:`build_invoice_html_v40`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v40({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
+def build_phase1_invoice_mutakamila_new(data: dict[str, Any]) -> str:
+    """«متكاملة جديد» — the replica of the user's Odoo invoice of «Oil Integrated
+    Industrial Company» (:func:`build_invoice_html_v41`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v41({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
 # ----------------------------------------------------------------------
 # Phase-2 native layouts (النموذج الأول → الثامن) reused inside «مرحلة أولى»
 # ----------------------------------------------------------------------
@@ -1833,8 +1851,8 @@ def build_phase1_p2_model7(data: dict[str, Any]) -> str:
 #   9‑11 → the three native Phase-1 designs (build_phase1_invoice_html/_v2/_v3),
 #          which are Phase-2's النموذج التاسع/العاشر/الحادي عشر
 #   (الخطوط السعودية, formerly 12, hidden per user request 2026-10-17)
-# المتكاملة/الإسناد الماسي/اقاسيم أُخفيت من المُنتقي بناءً على طلب المستخدم؛
-# دوالها ما زالت معرّفة أعلاه ويمكن إعادة إدراجها. Indices 1‑11 are the Phase-2
+# المتكاملة/الإسناد الماسي/اقاسيم أُخفيت من هنا ثم أُعيدت في آخر القائمة
+# (35‑37، طلب 2026-10-29). Indices 1‑11 are the Phase-2
 # mirror. The three original Phase-1-only designs
 # (build_phase1_invoice_html_v4/_v5/_v6) sit at the end as النموذج
 # الخامس عشر/السادس عشر/السابع عشر (now indices 12‑14); they use the native
@@ -1851,9 +1869,8 @@ PHASE1_TEMPLATE_OPTIONS: tuple[str, ...] = (
     "النموذج التاسع",
     "النموذج العاشر",
     "النموذج الحادي عشر",
-    # المتكاملة/الإسناد الماسي/اقاسيم أُخفيت من المُنتقي بناءً على طلب المستخدم؛
-    # دوال البناء (build_phase1_invoice_mutakamila/alesnad/aqaseem) ما زالت معرّفة
-    # أعلاه ويمكن إعادة إدراجها لاحقًا. «الخطوط السعودية» أُخفيت كذلك (طلب
+    # المتكاملة/الإسناد الماسي/اقاسيم نُقلت لآخر القائمة (أُعيد إظهارها 2026-10-29).
+    # «الخطوط السعودية» أُخفيت كذلك (طلب
     # 2026-10-17)؛ build_phase1_invoice_khutoot ما زالت معرّفة.
     # The three Phase-1-only designs re-added as new options at the end (user
     # request 2026-08-22) — they are not part of the Phase-2 mirror above.
@@ -1910,6 +1927,17 @@ PHASE1_TEMPLATE_OPTIONS: tuple[str, ...] = (
     # «الفتج2» (v39) — نسخة من PDF فاتورة «مؤسسة فؤاد صالح» (2026-10-25)، تقرير Access
     # الذي أُخذ منه «النموذج الثالث» كما يُطبع الآن؛ هنا بـ QR المرحلة الأولى (تاجات ١–٥).
     "الفتج2",
+    # المتكاملة/الإسناد الماسي/اقاسيم أُعيد إظهارها في آخر القائمة بناءً على طلب
+    # المستخدم (2026-10-29)؛ هنا بـ QR المرحلة الأولى (تاجات ١–٥).
+    "المتكاملة",
+    "الإسناد الماسي",
+    "اقاسيم",
+    # «نموذج الذهب» (v40) — نسخة من PDF فاتورة ذهب «أصداف لانا» (2026-10-30): الكمية =
+    # الوزن، السعر = الأجور، مع العيار وملخص الأوزان؛ هنا بـ QR المرحلة الأولى.
+    "نموذج الذهب",
+    # «متكاملة جديد» (v41) — نسخة من PDF فاتورة Odoo لـ«Oil Integrated Industrial Company»
+    # (2026-11-03)؛ نموذج جديد بجانب «المتكاملة» (لم يُغيَّر)؛ هنا بـ QR المرحلة الأولى.
+    "متكاملة جديد",
 )
 
 # 1-based template index -> its HTML builder (None = reserved / not built yet).
@@ -1925,8 +1953,7 @@ _PHASE1_BUILDERS: dict[int, Callable[[dict[str, Any]], str]] = {
     9: build_phase1_invoice_html,     # native Phase-1 design 1 (= Phase-2 التاسع)
     10: build_phase1_invoice_html_v2,  # native Phase-1 design 2 (= Phase-2 العاشر)
     11: build_phase1_invoice_html_v3,  # native Phase-1 design 3 (= Phase-2 الحادي عشر)
-    # المتكاملة/الإسناد الماسي/اقاسيم أُخفيت من المُنتقي (طلب المستخدم) — أُزيلت من
-    # الخريطة كي تتطابق الفهارس مع القائمة المعروضة.
+    # المتكاملة/الإسناد الماسي/اقاسيم أُعيدت في آخر الخريطة (35‑37، 2026-10-29).
     # الخطوط السعودية (khutoot) أُخفيت كذلك (طلب 2026-10-17).
     # Phase-1-only designs restored as new options (not in the Phase-2 mirror).
     12: build_phase1_invoice_html_v4,
@@ -1954,6 +1981,11 @@ _PHASE1_BUILDERS: dict[int, Callable[[dict[str, Any]], str]] = {
     32: build_phase1_invoice_rukn,         # v37 «ركن نصر», Phase-1 QR (added 2026-10-23)
     33: build_phase1_invoice_tamwinat,     # v38 «تموينات», Phase-1 QR (added 2026-10-24)
     34: build_phase1_invoice_fatg,         # v39 «الفتج2», Phase-1 QR (added 2026-10-25)
+    35: build_phase1_invoice_mutakamila,   # v9 «المتكاملة», Phase-1 QR (re-shown 2026-10-29)
+    36: build_phase1_invoice_alesnad,      # v10 «الإسناد الماسي», Phase-1 QR (re-shown 2026-10-29)
+    37: build_phase1_invoice_aqaseem,      # v11 «اقاسيم», Phase-1 QR (re-shown 2026-10-29)
+    38: build_phase1_invoice_gold,         # v40 «نموذج الذهب», Phase-1 QR (added 2026-10-30)
+    39: build_phase1_invoice_mutakamila_new,  # v41 «متكاملة جديد», Phase-1 QR (added 2026-11-03)
 }
 
 
@@ -2017,13 +2049,38 @@ def build_phase1_model17_phase2(data: dict[str, Any]) -> str:
 # ======================================================================
 # The three «مرحلة أولى» actions (preview / print / PDF)
 # ======================================================================
+def isolate_invoice_number(
+    html_builder: Callable[[dict[str, Any]], str],
+) -> Callable[[dict[str, Any]], str]:
+    """Wrap a builder so the invoice number prints as one left-to-right unit.
+
+    A number like «1-S-641» mixes digits, «-» and Latin letters. Inside an
+    Arabic (RTL) cell the bidi algorithm splits it into runs and prints
+    «S-641-1» (user report 2026-10-31). Wrapping it in LRI…PDI
+    (U+2066/U+2069) isolates it. The marks are invisible.
+
+    Only the HTML sees the wrapped value: the caller's ``data`` is untouched,
+    because the PDF export also uses the number as the file name.
+    """
+
+    def build(data: dict[str, Any]) -> str:
+        number = str(data.get("invoice_number") or "")
+        if not number:
+            return html_builder(data)
+        return html_builder({**data, "invoice_number": f"⁦{number}⁩"})
+
+    return build
+
+
 def preview_phase1_invoice(
     parent: QWidget,
     data: dict[str, Any],
     html_builder: Callable[[dict[str, Any]], str] = build_phase1_invoice_html,
 ) -> None:
     """Open the shared preview window rendering the chosen Phase-1 template."""
-    dialog = SaudiInvoicePreviewDialog(data, parent=parent, html_builder=html_builder)
+    dialog = SaudiInvoicePreviewDialog(
+        data, parent=parent, html_builder=isolate_invoice_number(html_builder)
+    )
     dialog.exec()
 
 
@@ -2033,7 +2090,7 @@ def export_phase1_invoice_pdf(
     html_builder: Callable[[dict[str, Any]], str] = build_phase1_invoice_html,
 ) -> None:
     """Ask for a path and export the chosen Phase-1 template straight to a PDF."""
-    export_invoice_to_pdf(parent, data, html_builder=html_builder)
+    export_invoice_to_pdf(parent, data, html_builder=isolate_invoice_number(html_builder))
 
 
 def print_phase1_invoice(
@@ -2087,4 +2144,6 @@ def print_phase1_invoice(
         QTimer.singleShot(150, lambda: view.print(printer))
 
     view.loadFinished.connect(_on_load)
-    view.setHtml(html_builder(data), QUrl.fromLocalFile(str(_ASSETS_DIR) + "/"))
+    view.setHtml(
+        isolate_invoice_number(html_builder)(data), QUrl.fromLocalFile(str(_ASSETS_DIR) + "/")
+    )

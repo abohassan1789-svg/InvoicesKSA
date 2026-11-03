@@ -477,19 +477,16 @@ def build_receipt_voucher_html_v3(data: dict[str, Any]) -> str:
     signature = signature_line_html(font_size="13px", color="#4b5560")
     stamp = _voucher_stamp_block(data)
 
-    # Company logo → a real (large, uncropped) image when present, otherwise the
-    # small teal "شعار" placeholder circle.
+    # Company logo → a real (large, uncropped) image when present, otherwise an
+    # empty spacer: no «شعار» placeholder (user 2026-10-31: the logo spot stays
+    # hidden until there is a logo). The spacer keeps the header's three columns.
     logo = company_logo_data_uri(seller)
     emblem = (
         f'<div style="flex:none; display:flex; align-items:center; justify-content:center;">'
         f'<img src="{logo}" alt="logo" style="max-width:150px; max-height:100px; '
         f'width:auto; height:auto; display:block; object-fit:contain;" /></div>'
         if logo
-        else (
-            f'<div style="width:56px; height:56px; border:1.5px solid {V3_TEAL}; '
-            f'border-radius:50%; flex:none; display:flex; align-items:center; '
-            f'justify-content:center; color:{V3_TEAL}; font-size:10px;">شعار</div>'
-        )
+        else '<div style="flex:none;"></div>'
     )
 
     return f"""<!DOCTYPE html>
@@ -765,19 +762,15 @@ def build_receipt_voucher_html_v5(data: dict[str, Any]) -> str:
     signature = signature_line_html(font_size="12px", color=V5_MUTED)
     stamp = _voucher_stamp_block(data)
 
-    # The logo is the header's centre column, so it always occupies it: a real
-    # image when the company has one, else the outlined circle from the mock-up.
-    # Falling back to nothing would collapse the symmetry the design is built on.
+    # The logo is the header's centre column: a real image when the company has
+    # one, else nothing (user 2026-10-31: no «شعار الشركة» placeholder). The
+    # centre column itself stays, so the header keeps its symmetry.
     logo = company_logo_data_uri(seller)
     emblem = (
         f'<img src="{logo}" alt="logo" style="max-width:96px; max-height:96px; '
         f'width:auto; height:auto; display:block; margin:0 auto; object-fit:contain;" />'
         if logo
-        else (
-            f'<div style="width:92px; height:92px; border:1px solid {V5_RULE}; '
-            f'border-radius:50%; margin:0 auto; display:flex; align-items:center; '
-            f'justify-content:center; color:{V5_MUTED}; font-size:11px;">شعار الشركة</div>'
-        )
+        else ""
     )
 
     return f"""<!DOCTYPE html>
@@ -1487,6 +1480,15 @@ VOUCHER_TEMPLATE_OPTIONS: tuple[str, ...] = (
     "سند النصف الملون",
     "سند قسيمة الإيداع",
     "سند الشبكة السويسرية",
+    # «سند النخبة» — layout replica of عبير النخبة's PDF voucher (2026-10-26); the
+    # QR cell keeps only its empty frame.
+    "سند النخبة",
+    # «سند الذهب» — the gold voucher drawn like «نموذج الذهب» (2026-10-30): weight
+    # (``quantity``) and receipt type («ذهب كسر عيار 21») in one table.
+    "سند الذهب",
+    # «سند المتكاملة» — replica of the Odoo «Payment Receipt» of «Oil Integrated
+    # Industrial Company» (2026-11-03); the voucher twin of «متكاملة جديد».
+    "سند المتكاملة",
 )
 
 
@@ -1512,6 +1514,9 @@ def choose_voucher_builder(
     from app.ui.screens.saudi_receipt_voucher_print_v11 import build_receipt_voucher_html_v11
     from app.ui.screens.saudi_receipt_voucher_print_gallery import GALLERY_VOUCHER_TEMPLATES
     from app.ui.screens.saudi_receipt_voucher_print_v12 import build_receipt_voucher_html_v12
+    from app.ui.screens.saudi_receipt_voucher_print_v13 import build_receipt_voucher_html_v13
+    from app.ui.screens.saudi_receipt_voucher_print_v14 import build_receipt_voucher_html_v14
+    from app.ui.screens.saudi_receipt_voucher_print_v15 import build_receipt_voucher_html_v15
     from app.ui.screens.saudi_voucher_print_phase1 import (
         build_phase1_voucher_html,
         build_phase1_voucher_html_v2,
@@ -1539,6 +1544,9 @@ def choose_voucher_builder(
         14: build_receipt_voucher_html_v11, # «سند الامل»
         15: build_receipt_voucher_html_v12, # «سند القصر»
         **gallery,                          # 16–23: the 2026-10-20 gallery picks
+        24: build_receipt_voucher_html_v13, # «سند النخبة»
+        25: build_receipt_voucher_html_v14, # «سند الذهب»
+        26: build_receipt_voucher_html_v15, # «سند المتكاملة»
     }.get(choice, build_receipt_voucher_html)
 
 # ======================================================================

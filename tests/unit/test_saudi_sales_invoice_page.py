@@ -1622,3 +1622,71 @@ def test_description_column_templates_follow_show_description(module_name, build
     assert len(narrow) == len(full) - 1
     width = lambda col: next(v for v in col[1:] if isinstance(v, int))  # noqa: E731
     assert sum(width(c) for c in narrow) == sum(width(c) for c in full)
+
+
+# ======================================================================
+# «إظهار أعمدة الذهب» + «العيار» — gold invoices (added 2026-10-30)
+# ======================================================================
+def test_gold_check_renames_qty_price_and_reveals_karat(page):
+    """Off by default; ticked, «الكمية»/«السعر» read «الوزن»/«الأجور» (grid + entry
+    row) and «العيار» appears right before the weight. Labels only — the amounts
+    are the same computation."""
+    from app.ui.screens.saudi_sales_invoice_page import COL_KARAT, COL_PRICE
+
+    header = page.lines_table.horizontalHeader()
+    assert page.show_gold_check.text() == "إظهار أعمدة الذهب"
+    assert not page.show_gold_check.isChecked()
+    assert page.lines_table.isColumnHidden(COL_KARAT)
+    assert header.visualIndex(COL_KARAT) == header.visualIndex(COL_QTY) - 1
+
+    page.show_gold_check.setChecked(True)
+    assert not page.lines_table.isColumnHidden(COL_KARAT)
+    assert page.lines_table.horizontalHeaderItem(COL_QTY).text() == "الوزن"
+    assert page.lines_table.horizontalHeaderItem(COL_PRICE).text() == "الأجور"
+    assert page.lines_table.horizontalHeaderItem(COL_KARAT).text() == "العيار"
+    assert page._qty_field_label.text() == "الوزن"
+    assert page._price_field_label.text() == "الأجور"
+
+    page.show_gold_check.setChecked(False)
+    assert page.lines_table.isColumnHidden(COL_KARAT)
+    assert page.lines_table.horizontalHeaderItem(COL_QTY).text() == "الكمية"
+    assert page._price_field_label.text() == "السعر"
+
+
+def test_karat_combo_reaches_lines_and_print_data(page):
+    from app.ui.screens.saudi_sales_invoice_page import COL_KARAT
+
+    _add_registered_line(page)
+    page.show_gold_check.setChecked(True)
+    combo = page.lines_table.cellWidget(0, COL_KARAT)
+    assert [combo.itemText(i) for i in range(combo.count())] == ["", "21K", "18K", "22K", "24K"]
+    combo.setCurrentIndex(combo.findData("21K"))
+    assert page.lines_table.item(0, COL_CODE).data(Qt.UserRole)["karat"] == "21K"
+    assert page._collect_lines()[0]["karat"] == "21K"
+    data = page._collect_preview_data()
+    assert data["lines"][0]["karat"] == "21K"
+    assert data["show_gold"] is True
+    # weight × charge, the usual arithmetic: 2 × 50 + 15%.
+    assert page.total_value.text() == "115.00"
+
+
+def test_loading_an_invoice_with_a_karat_ticks_the_gold_check(page):
+    inv = _draft_invoice(88)
+    inv["lines"] = [{**_free_line_row(), "karat": "18K"}]
+    page.service.repository.loaded = inv
+    page.load_invoice(88)
+    assert page.show_gold_check.isChecked()
+
+
+def test_service_cleans_and_validates_karat():
+    from app.services.saudi_sales_invoice_service import SaudiSalesInvoiceValidationError
+
+    svc = SaudiSalesInvoiceService(repository=FakeRepo())
+    base = {"product_id": None, "product_code": "X", "product_name": "ذهب عيار 21",
+            "quantity": "1015.01", "unit_price": "486", "vat_rate": "15"}
+    line = svc.build_lines([{**base, "karat": " 21k "}])[0]
+    assert line["karat"] == "21K"
+    assert line["line_amount_before_vat"] == Decimal("493294.86")
+    assert svc.build_lines([base])[0]["karat"] is None
+    with pytest.raises(SaudiSalesInvoiceValidationError):
+        svc.build_lines([{**base, "karat": "14K"}])

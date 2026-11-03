@@ -53,6 +53,11 @@ from app.ui.screens.saudi_invoice_print_v36 import build_invoice_html_v36
 from app.ui.screens.saudi_invoice_print_v37 import build_invoice_html_v37
 from app.ui.screens.saudi_invoice_print_v38 import build_invoice_html_v38
 from app.ui.screens.saudi_invoice_print_v39 import build_invoice_html_v39
+from app.ui.screens.saudi_invoice_print_v9 import build_invoice_html_v9
+from app.ui.screens.saudi_invoice_print_v10 import build_invoice_html_v10
+from app.ui.screens.saudi_invoice_print_v11 import build_invoice_html_v11
+from app.ui.screens.saudi_invoice_print_v40 import build_invoice_html_v40
+from app.ui.screens.saudi_invoice_print_v41 import build_invoice_html_v41
 from app.ui.screens.saudi_invoice_print_phase1 import (
     build_phase1_design1_phase2,
     build_phase1_design2_phase2,
@@ -81,6 +86,7 @@ _EXPECTED = {
 # مرحلة أولى «النموذج الخامس عشر/السابع عشر».
 # المتكاملة/الإسناد الماسي/اقاسيم/الخطوط السعودية were hidden from THIS picker, and
 # مواسم الفاكهة + the v15–v21 replicas (دروب الاتحاد…نوافذ) too (user 2026-10-17).
+# المتكاملة/الإسناد الماسي/اقاسيم came back at the end on 2026-10-29.
 _PHASE2_EXTRA_OPTIONS = (
     "النموذج التاسع",
     "النموذج العاشر",
@@ -109,6 +115,12 @@ _PHASE2_EXTRA_OPTIONS = (
     "ركن نصر",
     "تموينات",  # «تموينات مناير المهد» replica, added 2026-10-24
     "الفتج2",  # «مؤسسة فؤاد صالح» Access replica, added 2026-10-25
+    # المتكاملة/الإسناد الماسي/اقاسيم re-shown at the end (user 2026-10-29)
+    "المتكاملة",
+    "الإسناد الماسي",
+    "اقاسيم",
+    "نموذج الذهب",  # gold invoice replica (v40), added 2026-10-30
+    "متكاملة جديد",  # Odoo «Oil Integrated Industrial Company» replica (v41), added 2026-11-03
 )
 
 _PHASE2_EXTRA_BUILDERS = {
@@ -138,6 +150,11 @@ _PHASE2_EXTRA_BUILDERS = {
     32: build_invoice_html_v37,  # «ركن نصر» replica, added 2026-10-23
     33: build_invoice_html_v38,  # «تموينات» replica, added 2026-10-24
     34: build_invoice_html_v39,  # «الفتج2» replica, added 2026-10-25
+    35: build_invoice_html_v9,  # «المتكاملة», re-shown 2026-10-29
+    36: build_invoice_html_v10,  # «الإسناد الماسي», re-shown 2026-10-29
+    37: build_invoice_html_v11,  # «اقاسيم», re-shown 2026-10-29
+    38: build_invoice_html_v40,  # «نموذج الذهب», added 2026-10-30
+    39: build_invoice_html_v41,  # «متكاملة جديد», added 2026-11-03
 }
 
 # Hidden from BOTH pickers (Phase-2 and «مرحلة أولى») on 2026-10-17 —
@@ -194,8 +211,8 @@ def test_phase2_extra_choice_reaches_its_own_builder(page, monkeypatch, choice):
 def test_phase2_picker_offers_exactly_the_expected_options(page, monkeypatch):
     """The Phase-2 picker = النماذج الأول→الثامن + the six-option tail, nothing else.
 
-    Pins that المتكاملة/الإسناد الماسي/اقاسيم/الخطوط السعودية stay hidden here and
-    that «النموذج الرابع عشر» (the ZATCA replica) is the last option."""
+    Pins that الخطوط السعودية and the v15–v21 replicas stay hidden here and that
+    «اقاسيم» (re-shown 2026-10-29) is the last option."""
     captured = {}
 
     def capture_options(_parent, _label, options, **_kwargs):
@@ -209,9 +226,9 @@ def test_phase2_picker_offers_exactly_the_expected_options(page, monkeypatch):
     assert page._choose_invoice_builder("المعاينة") is None
     assert captured["options"] == tuple(_DEFAULT_TEMPLATE_OPTIONS) + _PHASE2_EXTRA_OPTIONS
     assert len(captured["options"]) == len(_EXPECTED) + len(_PHASE2_EXTRA_BUILDERS)
-    for hidden in ("المتكاملة", "الإسناد الماسي", "اقاسيم") + _HIDDEN_REPLICAS:
+    for hidden in _HIDDEN_REPLICAS:
         assert hidden not in captured["options"]
-    assert captured["options"][-1] == "الفتج2"
+    assert captured["options"][-1] == "متكاملة جديد"
 
 
 
@@ -243,6 +260,9 @@ from app.ui.screens.saudi_receipt_voucher_print import (  # noqa: E402
 from app.ui.screens.saudi_receipt_voucher_print_v10 import build_receipt_voucher_html_v10  # noqa: E402
 from app.ui.screens.saudi_receipt_voucher_print_v11 import build_receipt_voucher_html_v11  # noqa: E402
 from app.ui.screens.saudi_receipt_voucher_print_v12 import build_receipt_voucher_html_v12  # noqa: E402
+from app.ui.screens.saudi_receipt_voucher_print_v13 import build_receipt_voucher_html_v13  # noqa: E402
+from app.ui.screens.saudi_receipt_voucher_print_v14 import build_receipt_voucher_html_v14  # noqa: E402
+from app.ui.screens.saudi_receipt_voucher_print_v15 import build_receipt_voucher_html_v15  # noqa: E402
 from app.ui.screens.saudi_receipt_voucher_print_gallery import (  # noqa: E402
     GALLERY_VOUCHER_TEMPLATES,
     build_receipt_voucher_html_bronze,
@@ -286,6 +306,9 @@ _VOUCHER_EXPECTED = {
     21: build_receipt_voucher_html_tinted,
     22: build_receipt_voucher_html_slip,
     23: build_receipt_voucher_html_swiss,
+    24: build_receipt_voucher_html_v13,  # «سند النخبة»
+    25: build_receipt_voucher_html_v14,  # «سند الذهب»
+    26: build_receipt_voucher_html_v15,  # «سند المتكاملة»
 }
 
 
@@ -337,10 +360,10 @@ def test_phase1_rosters_are_complete():
     new option can never silently fall through to «قيد الإنشاء». The invoice roster
     now mirrors the first 11 Phase-2 templates (المتكاملة/الإسناد الماسي/اقاسيم
     hidden per user request)."""
-    assert len(PHASE1_TEMPLATE_OPTIONS) == len(_PHASE1_BUILDERS) == 34
+    assert len(PHASE1_TEMPLATE_OPTIONS) == len(_PHASE1_BUILDERS) == 39
     for hidden in _HIDDEN_REPLICAS:
         assert hidden not in PHASE1_TEMPLATE_OPTIONS
-    assert len(PHASE1_VOUCHER_TEMPLATE_OPTIONS) == len(_PHASE1_VOUCHER_BUILDERS) == 20
+    assert len(PHASE1_VOUCHER_TEMPLATE_OPTIONS) == len(_PHASE1_VOUCHER_BUILDERS) == 23
 
 
 def test_phase1_voucher_7to9_reuse_phase2_designs():
@@ -397,6 +420,11 @@ def test_phase1_invoice_roster_mirrors_phase2(page, monkeypatch):
         "ركن نصر",
         "تموينات",
         "الفتج2",
+        "المتكاملة",
+        "الإسناد الماسي",
+        "اقاسيم",
+        "نموذج الذهب",
+        "متكاملة جديد",
     )
 
 
@@ -528,13 +556,35 @@ def test_qasr_voucher_in_both_pickers():
     assert phase1_voucher_builder_for(12) is build_receipt_voucher_html_v12
 
 
-def test_gallery_vouchers_close_both_pickers():
-    """The eight 2026-10-20 gallery picks end BOTH voucher pickers, in the gallery
-    roster's order, each label reaching the same builder in both."""
+def test_nokhba_voucher_is_in_both_pickers():
+    """«سند النخبة» is in BOTH voucher pickers, same builder."""
+    assert VOUCHER_TEMPLATE_OPTIONS[23] == "سند النخبة"
+    assert PHASE1_VOUCHER_TEMPLATE_OPTIONS[20] == "سند النخبة"
+    assert phase1_voucher_builder_for(21) is build_receipt_voucher_html_v13
+
+
+def test_gold_voucher_is_in_both_pickers():
+    """«سند الذهب» (2026-10-30) is in BOTH voucher pickers, same builder."""
+    assert VOUCHER_TEMPLATE_OPTIONS[24] == "سند الذهب"
+    assert PHASE1_VOUCHER_TEMPLATE_OPTIONS[21] == "سند الذهب"
+    assert phase1_voucher_builder_for(22) is build_receipt_voucher_html_v14
+
+
+def test_mutakamila_voucher_closes_both_pickers():
+    """«سند المتكاملة» (2026-11-03) is the last option of BOTH voucher pickers, same builder."""
+    assert VOUCHER_TEMPLATE_OPTIONS[-1] == "سند المتكاملة"
+    assert PHASE1_VOUCHER_TEMPLATE_OPTIONS[-1] == "سند المتكاملة"
+    assert len(VOUCHER_TEMPLATE_OPTIONS) == 26
+    assert phase1_voucher_builder_for(23) is build_receipt_voucher_html_v15
+
+
+def test_gallery_vouchers_follow_qasr_in_both_pickers():
+    """The eight 2026-10-20 gallery picks follow «سند القصر» in BOTH voucher
+    pickers, in the gallery roster's order, each label reaching the same builder."""
     labels = tuple(label for label, _builder in GALLERY_VOUCHER_TEMPLATES)
     assert len(labels) == 8
-    assert VOUCHER_TEMPLATE_OPTIONS[15:] == labels
-    assert PHASE1_VOUCHER_TEMPLATE_OPTIONS[12:] == labels
+    assert VOUCHER_TEMPLATE_OPTIONS[15:23] == labels
+    assert PHASE1_VOUCHER_TEMPLATE_OPTIONS[12:20] == labels
     for i, (_label, builder) in enumerate(GALLERY_VOUCHER_TEMPLATES):
         assert phase1_voucher_builder_for(13 + i) is builder
         assert _VOUCHER_EXPECTED[16 + i] is builder
@@ -644,7 +694,7 @@ def test_both_pickers_offer_the_same_names(page, monkeypatch):
     )
     page._choose_invoice_builder("المعاينة")
     assert captured["options"] == PHASE1_TEMPLATE_OPTIONS
-    assert len(PHASE1_TEMPLATE_OPTIONS) == 34
+    assert len(PHASE1_TEMPLATE_OPTIONS) == 39
 
 
 def test_phase2_model13_is_phase1_v5_with_the_signed_qr(monkeypatch):
@@ -679,6 +729,11 @@ def test_phase2_model13_is_phase1_v5_with_the_signed_qr(monkeypatch):
         (32, "build_phase1_invoice_rukn", "build_invoice_html_v37"),
         (33, "build_phase1_invoice_tamwinat", "build_invoice_html_v38"),
         (34, "build_phase1_invoice_fatg", "build_invoice_html_v39"),
+        (35, "build_phase1_invoice_mutakamila", "build_invoice_html_v9"),
+        (36, "build_phase1_invoice_alesnad", "build_invoice_html_v10"),
+        (37, "build_phase1_invoice_aqaseem", "build_invoice_html_v11"),
+        (38, "build_phase1_invoice_gold", "build_invoice_html_v40"),
+        (39, "build_phase1_invoice_mutakamila_new", "build_invoice_html_v41"),
     ],
 )
 def test_phase1_new_designs_swap_in_the_phase1_qr(monkeypatch, choice, wrapper_name, raw_name):
@@ -693,3 +748,67 @@ def test_phase1_new_designs_swap_in_the_phase1_qr(monkeypatch, choice, wrapper_n
     monkeypatch.setattr(phase1, "_phase1_qr_payload", lambda data: "TAGS-1-5")
     wrapper({"qr_payload": "SIGNED-TAGS-1-9", "seller": {}})
     assert seen["qr_payload"] == "TAGS-1-5"
+
+
+# ======================================================================
+# Phase-1 invoices: no logo → no logo spot; invoice number kept left-to-right
+# ======================================================================
+def _phase1_invoice_data(**over):
+    import datetime
+    from decimal import Decimal
+
+    data = {
+        "invoice_number": "1-S-641",
+        "issue_datetime": datetime.datetime(2026, 8, 5, 10, 12),
+        "payment_label": "نقدي",
+        "seller": {"name": "مؤسسة سيلا العربية للتجارة", "vat": "310775752600003", "cr": "1010667970"},
+        "customer": {"name": "شركة تحالف الشرق", "address": "مكه - جبل عمر", "vat": "311409267100003"},
+        "lines": [{"name": "سمن نباتي", "qty": Decimal("16"), "price": Decimal("213.05"),
+                   "before": Decimal("3408.80"), "vat_amount": Decimal("511.32"), "vat_rate": Decimal("15"),
+                   "total": Decimal("3920.12")}],
+        "totals": {"subtotal": Decimal("3408.80"), "discount": Decimal("0"), "discount_rate": Decimal("0"),
+                   "taxable": Decimal("3408.80"), "vat": Decimal("511.32"), "total": Decimal("3920.12")},
+        "show_unit": False, "show_stamp": False, "qr_payload": "AQZzZWxsZXI=",
+    }
+    data.update(over)
+    return data
+
+
+# «التاسع» … «الثالث عشر» and «التاسع عشر» used to draw a placeholder emblem / «شعار» box.
+@pytest.mark.parametrize("choice", [9, 10, 11, 12, 13, 19])
+def test_phase1_invoice_without_logo_prints_no_logo_spot(choice):
+    bare = phase1_builder_for(choice)(_phase1_invoice_data())
+    assert 'alt="logo"' not in bare and "شعار" not in bare, choice
+    assert '<path d="M24 4l17 10v20L24 44 7 34V14L24 4z"' not in bare, choice
+    assert '<div class="medal">' not in bare, choice
+    seller = {**_phase1_invoice_data()["seller"], "logo": b"\x89PNG-test", "logo_mime": "image/png"}
+    with_logo = phase1_builder_for(choice)(_phase1_invoice_data(seller=seller))
+    assert 'alt="logo"' in with_logo and "data:image/png;base64," in with_logo, choice
+
+
+def test_isolate_invoice_number_wraps_only_the_html_value():
+    from app.ui.screens.saudi_invoice_print_phase1 import isolate_invoice_number
+
+    seen = {}
+    data = _phase1_invoice_data()
+    isolate_invoice_number(lambda d: seen.update(d) or "")(data)
+    assert seen["invoice_number"] == "⁦1-S-641⁩"
+    assert data["invoice_number"] == "1-S-641"   # the caller's data (PDF file name) is untouched
+    seen.clear()
+    isolate_invoice_number(lambda d: seen.update(d) or "")(_phase1_invoice_data(invoice_number=""))
+    assert seen["invoice_number"] == ""
+
+
+def test_phase1_vouchers_without_logo_print_no_logo_placeholder():
+    """Every «مرحلة أولى» voucher: no stored logo → no «شعار» slot (user 2026-10-31)."""
+    import datetime
+    from decimal import Decimal
+
+    data = {"number": "1-S-764", "issue_date": datetime.date(2026, 8, 5), "amount": Decimal("15330.24"),
+            "received_from": "شركة تحالف الشرق", "reference": "1-S-641", "purpose": "قيمة فاتورة",
+            "payment_type": "نقدي", "seller": {"name": "مؤسسة سيلا", "vat": "310775752600003", "cr": "1010667970"}}
+    for choice, label in enumerate(PHASE1_VOUCHER_TEMPLATE_OPTIONS, 1):
+        html = phase1_voucher_builder_for(choice)(dict(data))
+        assert "شعار" not in html, label
+        assert "M24 4l17 10v20L24 44" not in html, label   # the hexagon emblem
+        assert '<circle cx="24" cy="20" r="8"/>' not in html, label   # the person mark

@@ -59,6 +59,9 @@ from app.ui.screens.saudi_receipt_voucher_print_gallery import GALLERY_VOUCHER_T
 from app.ui.screens.saudi_receipt_voucher_print_v10 import build_receipt_voucher_html_v10
 from app.ui.screens.saudi_receipt_voucher_print_v11 import build_receipt_voucher_html_v11
 from app.ui.screens.saudi_receipt_voucher_print_v12 import build_receipt_voucher_html_v12
+from app.ui.screens.saudi_receipt_voucher_print_v13 import build_receipt_voucher_html_v13
+from app.ui.screens.saudi_receipt_voucher_print_v14 import build_receipt_voucher_html_v14
+from app.ui.screens.saudi_receipt_voucher_print_v15 import build_receipt_voucher_html_v15
 
 # ---- النموذج الأول (luxury dark + gold) --------------------------------------
 P1_NAVY = "#0f172a"        # header band
@@ -175,10 +178,7 @@ def build_phase1_voucher_html(data: dict[str, Any]) -> str:
         f'background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;">'
         f'<img src="{logo}" alt="logo" style="max-height:60px;max-width:60px;width:auto;height:auto;object-fit:contain;display:block;"/></div>'
         if logo
-        else
-        f'<div style="width:74px;height:74px;border-radius:50%;border:2px solid {P1_GOLD};'
-        f'color:{P1_GOLD_LT};display:flex;align-items:center;justify-content:center;flex:none;">'
-        f'<div style="width:40px;height:40px;">{_LOGO_MARK_SVG}</div></div>'
+        else ""  # no logo → no emblem slot (user 2026-10-31)
     )
 
     inner = f"""
@@ -258,11 +258,7 @@ def build_phase1_voucher_html_v2(data: dict[str, Any]) -> str:
         f'display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;">'
         f'<img src="{logo}" alt="logo" style="max-height:54px;max-width:54px;width:auto;height:auto;object-fit:contain;display:block;"/></div>'
         if logo
-        else
-        f'<div style="width:64px;height:64px;border:1px solid {P2_LINE};border-radius:8px;background:{P2_SOFT};'
-        f'color:{P2_TEAL};display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;gap:2px;">'
-        f'<div style="width:30px;height:30px;">{_LOGO_MARK_SVG}</div>'
-        f'<span style="font-size:8px;font-weight:700;">شعار الشركة</span></div>'
+        else ""  # no logo → no «شعار الشركة» slot (user 2026-10-31)
     )
 
     # A label/value grid row helper (label cell on the right under RTL).
@@ -349,10 +345,7 @@ def build_phase1_voucher_html_v3(data: dict[str, Any]) -> str:
         f'display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;">'
         f'<img src="{logo}" alt="logo" style="max-height:58px;max-width:58px;width:auto;height:auto;object-fit:contain;display:block;"/></div>'
         if logo
-        else
-        f'<div style="width:70px;height:70px;border-radius:12px;border:2px solid rgba(255,255,255,.6);'
-        f'color:#ffffff;display:flex;align-items:center;justify-content:center;flex:none;">'
-        f'<div style="width:38px;height:38px;">{_LOGO_MARK_SVG}</div></div>'
+        else ""  # no logo → no emblem slot (user 2026-10-31)
     )
 
     inner = f"""
@@ -451,10 +444,7 @@ def build_phase1_voucher_html_v4(data: dict[str, Any]) -> str:
         f'display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;">'
         f'<img src="{logo}" alt="logo" style="max-height:54px;max-width:54px;width:auto;height:auto;object-fit:contain;display:block;"/></div>'
         if logo
-        else
-        f'<div style="width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.65);'
-        f'color:#ffffff;display:flex;align-items:center;justify-content:center;flex:none;">'
-        f'<div style="width:34px;height:34px;">{_LOGO_MARK_SVG}</div></div>'
+        else ""  # no logo → no emblem slot (user 2026-10-31)
     )
 
     def tile(label: str, value: str, *, ltr: bool = False, accent: bool = False) -> str:
@@ -542,10 +532,7 @@ def build_phase1_voucher_html_v5(data: dict[str, Any]) -> str:
         f'box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;">'
         f'<img src="{logo}" alt="logo" style="max-height:60px;max-width:60px;width:auto;height:auto;object-fit:contain;display:block;"/></div>'
         if logo
-        else
-        f'<div style="width:76px;height:76px;border-radius:50%;background:#fff;border:3px solid #fff;'
-        f'box-shadow:0 2px 8px rgba(0,0,0,.18);color:{P5_ORANGE};display:flex;align-items:center;justify-content:center;flex:none;">'
-        f'<div style="width:42px;height:42px;">{_LOGO_MARK_SVG}</div></div>'
+        else ""  # no logo → no emblem slot (user 2026-10-31)
     )
 
     def row(label: str, value: str, *, ltr: bool = False, big: bool = False) -> str:
@@ -744,6 +731,12 @@ PHASE1_VOUCHER_TEMPLATE_OPTIONS: tuple[str, ...] = (
     # 13–20: the eight 2026-10-20 gallery picks — the same builders the Phase-2
     # picker offers as 16–23.
     *(label for label, _builder in GALLERY_VOUCHER_TEMPLATES),
+    # «سند النخبة» (2026-10-26) — the same builder the Phase-2 picker offers.
+    "سند النخبة",
+    # «سند الذهب» (2026-10-30) — the same builder the Phase-2 picker offers.
+    "سند الذهب",
+    # «سند المتكاملة» (2026-11-03) — the same builder the Phase-2 picker offers.
+    "سند المتكاملة",
 )
 
 # 1-based template index -> its HTML builder (None = reserved / not built yet).
@@ -762,6 +755,9 @@ _PHASE1_VOUCHER_BUILDERS: dict[int, Callable[[dict[str, Any]], str]] = {
     12: build_receipt_voucher_html_v12, # «سند القصر» (as-is, shared with Phase-2)
     # 13–20: the 2026-10-20 gallery picks (shared with Phase-2's 16–23).
     **{13 + i: builder for i, (_label, builder) in enumerate(GALLERY_VOUCHER_TEMPLATES)},
+    21: build_receipt_voucher_html_v13, # «سند النخبة» (as-is, shared with Phase-2's 24)
+    22: build_receipt_voucher_html_v14, # «سند الذهب» (as-is, shared with Phase-2's 25)
+    23: build_receipt_voucher_html_v15, # «سند المتكاملة» (as-is, shared with Phase-2's 26)
 }
 
 

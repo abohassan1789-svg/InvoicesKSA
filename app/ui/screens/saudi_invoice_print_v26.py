@@ -160,10 +160,12 @@ def build_invoice_html_v26(data: dict[str, Any]) -> str:
       <div class="foot">{foot}</div>"""
 
     logo = logo_img(seller, 72, 72)
+    # No logo → no empty medal (user 2026-10-31); a bare cell keeps the 3-column header.
+    medal = f'<div class="medal"><div class="in">{logo}</div></div>' if logo else "<div></div>"
     body = f"""
     <div class="top">
       <div class="ar wrap">{"".join(ar)}</div>
-      <div class="medal"><div class="in">{logo}</div></div>
+      {medal}
       <div class="lt en wrap">{"".join(en)}</div>
     </div>
     <div class="axis"><div class="a">فاتورة ضريبية</div><div class="dia"></div><div class="b en">TAX INVOICE</div></div>

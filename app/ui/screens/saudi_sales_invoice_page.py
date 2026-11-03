@@ -55,6 +55,7 @@ from app.models.sales_invoice import (
     MAX_PRODUCT_CODE_LEN,
     MAX_PRODUCT_NAME_LEN,
     MAX_ITEM_DESCRIPTION_LEN,
+    KARAT_OPTIONS,
     PAYMENT_CASH,
     PAYMENT_CREDIT,
     STATUS_APPROVED,
@@ -112,11 +113,19 @@ _WA_REUSE_PASTE_MS = 3600    # -> paste the PDF into the chat
 
 # Column indices for the details table. «وصف الصنف» (COL_DESC, the line's free-text
 # item_description) sits right after the name (added 2026-10-06).
+# «العيار» (COL_KARAT, the gold line's karat) is the LAST logical column so no
+# other index moves; the grid shows it right before «الكمية» (moveSection) and
+# only while «إظهار أعمدة الذهب» is ticked (added 2026-10-30).
 (
     COL_CODE, COL_NAME, COL_DESC, COL_UNIT, COL_QTY, COL_PRICE,
-    COL_BEFORE, COL_VAT_RATE, COL_VAT, COL_TOTAL,
-) = range(10)
-LINE_COLUMN_COUNT = 10
+    COL_BEFORE, COL_VAT_RATE, COL_VAT, COL_TOTAL, COL_KARAT,
+) = range(11)
+LINE_COLUMN_COUNT = 11
+
+# Headers of the two columns «إظهار أعمدة الذهب» renames: (normal, gold). On a
+# gold invoice the quantity is the weight and the unit price the making charge
+# («الأجور»); the arithmetic stays the same (صافي القيمة = الوزن × الأجور).
+QTY_PRICE_HEADERS = (("الكمية", "السعر"), ("الوزن", "الأجور"))
 
 # First row of every master-data combo; carries None as its data.
 COMBO_PLACEHOLDER = "— اختر —"
@@ -556,6 +565,21 @@ class SaudiSalesInvoicePage(QWidget):
             "spacing:6px; padding:0 6px; }"
             "QCheckBox#showDescriptionCheck::indicator { width:17px; height:17px; }"
         )
+        # «إظهار أعمدة الذهب» (user 2026-10-30): a gold invoice. Renames «الكمية» →
+        # «الوزن» and «السعر» → «الأجور» (grid + entry row) and reveals «العيار».
+        # UNTICKED by default; ticked by itself when a loaded invoice has a karat.
+        # Drives `show_gold` in the two print-data builders (see `_gold_enabled`).
+        self.show_gold_check = QCheckBox("إظهار أعمدة الذهب")
+        self.show_gold_check.setObjectName("showGoldCheck")
+        self.show_gold_check.setChecked(False)
+        self.show_gold_check.setCursor(Qt.PointingHandCursor)
+        self.show_gold_check.setToolTip("فاتورة ذهب: الكمية = الوزن، السعر = الأجور، مع عمود العيار")
+        self.show_gold_check.setStyleSheet(
+            "QCheckBox#showGoldCheck { color:#111827; font-weight:800; font-size:12px; "
+            "spacing:6px; padding:0 6px; }"
+            "QCheckBox#showGoldCheck::indicator { width:17px; height:17px; }"
+        )
+        self.show_gold_check.toggled.connect(self._on_show_gold_toggled)
         for button in (self.search_button,
                        self.new_button, self.duplicate_button,
                        self.save_button, self.whatsapp_save_button,
@@ -567,6 +591,7 @@ class SaudiSalesInvoicePage(QWidget):
         toolbar.addWidget(self.show_stamp_check)
         toolbar.addWidget(self.show_unit_check)
         toolbar.addWidget(self.show_description_check)
+        toolbar.addWidget(self.show_gold_check)
         toolbar.addStretch(1)
         vbox.addLayout(toolbar)
 
@@ -708,6 +733,7 @@ class SaudiSalesInvoicePage(QWidget):
         self.lines_table.setHorizontalHeaderLabels([
             "رقم الصنف", "اسم الصنف", "وصف الصنف", "الوحدة", "الكمية", "السعر",
             "إجمالي قبل الضريبة", "نسبة الضريبة", "قيمة الضريبة", "إجمالي شامل الضريبة",
+            "العيار",
         ])
         self.lines_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.lines_table.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -729,6 +755,11 @@ class SaudiSalesInvoicePage(QWidget):
         # `_on_show_unit_toggled`). Keep this in sync with the checkbox's initial
         # unticked state.
         self.lines_table.setColumnHidden(COL_UNIT, not self._unit_enabled())
+        # «العيار» shows right before «الكمية/الوزن» (its logical index stays last)
+        # and only on a gold invoice (see `_on_show_gold_toggled`).
+        header = self.lines_table.horizontalHeader()
+        header.moveSection(header.visualIndex(COL_KARAT), header.visualIndex(COL_QTY))
+        self.lines_table.setColumnHidden(COL_KARAT, not self._gold_enabled())
         details_layout.addWidget(self.lines_table, 1)
 
         footer = QFrame()
@@ -880,8 +911,13 @@ class SaudiSalesInvoicePage(QWidget):
 
         row.addWidget(item_field, 1)
         row.addWidget(self._labeled("رقم الصنف", self.item_code_input))
-        row.addWidget(self._labeled("الكمية", self.qty_input))
-        row.addWidget(self._labeled("السعر", self.price_input))
+        qty_box = self._labeled("الكمية", self.qty_input)
+        price_box = self._labeled("السعر", self.price_input)
+        # Kept so «إظهار أعمدة الذهب» can rename them «الوزن» / «الأجور».
+        self._qty_field_label = qty_box.findChild(QLabel)
+        self._price_field_label = price_box.findChild(QLabel)
+        row.addWidget(qty_box)
+        row.addWidget(price_box)
         row.addWidget(self.add_line_button)
         row.addWidget(self.new_line_button)
         row.addWidget(self.remove_line_button)
@@ -1299,6 +1335,7 @@ class SaudiSalesInvoicePage(QWidget):
                     item.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
             self.lines_table.item(r, COL_CODE).setData(Qt.UserRole, meta)
             self._write_unit_cell(r, meta, editable)
+            self._write_karat_cell(r, meta, editable)
         finally:
             self._suspend_cell_signal = False
 
@@ -1347,6 +1384,47 @@ class SaudiSalesInvoicePage(QWidget):
                 # Re-store: item.data(UserRole) hands back a detached copy, so the
                 # mutation only sticks when written back (same pattern the qty/price
                 # flow uses via _write_row).
+                code_item.setData(Qt.UserRole, meta)
+                if not self._suspend_cell_signal:
+                    self._mark_dirty()
+                return
+
+    def _write_karat_cell(self, r: int, meta: dict, editable: bool) -> None:
+        """Render the per-row «العيار» dropdown (blank + KARAT_OPTIONS).
+
+        Same pattern as :meth:`_write_unit_cell`: the combo is the single source of
+        the line's ``karat`` (see :meth:`_on_karat_changed`).
+        """
+        combo = self.lines_table.cellWidget(r, COL_KARAT)
+        if not isinstance(combo, QComboBox):
+            combo = QComboBox()
+            combo.setObjectName("karatCombo")
+            combo.addItem("", None)  # blank = no karat
+            for karat in KARAT_OPTIONS:
+                combo.addItem(karat, karat)
+            combo.currentIndexChanged.connect(
+                lambda _idx, c=combo: self._on_karat_changed(c)
+            )
+            self.lines_table.setCellWidget(r, COL_KARAT, combo)
+        current = (meta.get("karat") or "").strip().upper()
+        idx = combo.findData(current) if current else 0
+        if idx < 0:
+            combo.addItem(current, current)
+            idx = combo.findData(current)
+        combo.blockSignals(True)
+        combo.setCurrentIndex(idx if idx >= 0 else 0)
+        combo.setEnabled(editable)
+        combo.blockSignals(False)
+
+    def _on_karat_changed(self, combo: QComboBox) -> None:
+        for r in range(self.lines_table.rowCount()):
+            if self.lines_table.cellWidget(r, COL_KARAT) is combo:
+                code_item = self.lines_table.item(r, COL_CODE)
+                meta = code_item.data(Qt.UserRole) if code_item else None
+                if meta is None:
+                    return
+                meta["karat"] = combo.currentData() or None
+                # Re-store: item.data(UserRole) is a detached copy (see _on_unit_changed).
                 code_item.setData(Qt.UserRole, meta)
                 if not self._suspend_cell_signal:
                     self._mark_dirty()
@@ -1523,6 +1601,7 @@ class SaudiSalesInvoicePage(QWidget):
                     "unit_code": meta.get("unit_code"),
                     "unit_name": meta.get("unit_name"),
                     "item_description": meta.get("item_description"),
+                    "karat": meta.get("karat"),
                 })
         return lines
 
@@ -1802,6 +1881,7 @@ class SaudiSalesInvoicePage(QWidget):
                 "unit_code": line["unit_code"],
                 "unit_name": line.get("unit_name"),
                 "item_description": line.get("item_description"),
+                "karat": line.get("karat"),
                 "qty": Decimal(str(line["quantity"])),
                 "price": Decimal(str(line["unit_price"])),
                 "vat_rate": Decimal(str(line["vat_rate"])),
@@ -1813,6 +1893,12 @@ class SaudiSalesInvoicePage(QWidget):
                 self.lines_table.setItem(r, c, QTableWidgetItem(""))
             self._write_row(r, meta)
         self._refresh_totals()
+        # A saved gold invoice reopens as one: any line with a karat ticks
+        # «إظهار أعمدة الذهب» (never unticks it — the user may be mid gold entry).
+        if any(line.get("karat") for line in loaded["lines"]):
+            gold_check = getattr(self, "show_gold_check", None)
+            if gold_check is not None:
+                gold_check.setChecked(True)
 
         # The Phase-2 fields are filled, but the section is never opened on the
         # user's behalf: it expands only when they click the header themselves.
@@ -2471,6 +2557,8 @@ class SaudiSalesInvoicePage(QWidget):
                 "unit": meta.get("unit_name"),
                 # «وصف الصنف» — printed by templates with a Description column.
                 "description": meta.get("item_description"),
+                # «العيار» — printed by «نموذج الذهب».
+                "karat": meta.get("karat"),
                 "price": meta.get("price"),
                 "before": before,
                 "vat_amount": vat_amount,
@@ -2498,6 +2586,8 @@ class SaudiSalesInvoicePage(QWidget):
                 "logo_mime": seller.get("logo_mime"),
                 "stamp": seller.get("stamp"),
                 "stamp_mime": seller.get("stamp_mime"),
+                # Printed by «نموذج الذهب» (جوال / Mobile).
+                "phone": seller.get("phone") or "",
             },
             "customer": {
                 # The master-record number, printed by النموذج السابع.
@@ -2521,6 +2611,7 @@ class SaudiSalesInvoicePage(QWidget):
         data["show_stamp"] = self._stamp_enabled()
         data["show_unit"] = self._unit_enabled()
         data["show_description"] = self._description_enabled()
+        data["show_gold"] = self._gold_enabled()
         data["printed_by"] = self._printed_by()
         data["qr_payload"] = self._resolve_qr_payload(data)
         return data
@@ -2567,6 +2658,32 @@ class SaudiSalesInvoicePage(QWidget):
         table = getattr(self, "lines_table", None)
         if table is not None:
             table.setColumnHidden(COL_UNIT, not checked)
+
+    def _gold_enabled(self) -> bool:
+        """Whether «إظهار أعمدة الذهب» is ticked (a gold invoice; see the checkbox).
+
+        Guarded with ``getattr`` like :meth:`_unit_enabled`.
+        """
+        check = getattr(self, "show_gold_check", None)
+        return bool(check is not None and check.isChecked())
+
+    def _on_show_gold_toggled(self, checked: bool) -> None:
+        """Rename «الكمية»/«السعر» ↔ «الوزن»/«الأجور» and show/hide «العيار».
+
+        Labels only: the line's quantity/price and every computation stay the same.
+        """
+        qty_text, price_text = QTY_PRICE_HEADERS[1 if checked else 0]
+        table = getattr(self, "lines_table", None)
+        if table is not None:
+            for col, text in ((COL_QTY, qty_text), (COL_PRICE, price_text)):
+                item = table.horizontalHeaderItem(col)
+                if item is not None:
+                    item.setText(text)
+            table.setColumnHidden(COL_KARAT, not checked)
+        for attr, text in (("_qty_field_label", qty_text), ("_price_field_label", price_text)):
+            label = getattr(self, attr, None)
+            if label is not None:
+                label.setText(text)
 
     def _resolve_qr_payload(
         self, data: dict[str, Any], zatca: dict | None = None
@@ -2661,6 +2778,15 @@ class SaudiSalesInvoicePage(QWidget):
         from app.ui.screens.saudi_invoice_print_v38 import build_invoice_html_v38
         # «الفتج2» (v39) — نسخة من PDF فاتورة «مؤسسة فؤاد صالح» (2026-10-25).
         from app.ui.screens.saudi_invoice_print_v39 import build_invoice_html_v39
+        # المتكاملة/الإسناد الماسي/اقاسيم (v9–v11) — كانت مخفية، أُعيد إظهارها في آخر
+        # القائمة بناءً على طلب المستخدم (2026-10-29).
+        from app.ui.screens.saudi_invoice_print_v9 import build_invoice_html_v9
+        from app.ui.screens.saudi_invoice_print_v10 import build_invoice_html_v10
+        from app.ui.screens.saudi_invoice_print_v11 import build_invoice_html_v11
+        # «نموذج الذهب» (v40) — نسخة من PDF فاتورة ذهب «أصداف لانا» (2026-10-30).
+        from app.ui.screens.saudi_invoice_print_v40 import build_invoice_html_v40
+        # «متكاملة جديد» (v41) — نسخة من PDF فاتورة Odoo لـ«Oil Integrated Industrial Company» (2026-11-03).
+        from app.ui.screens.saudi_invoice_print_v41 import build_invoice_html_v41
         # النماذج التاسع/العاشر/الحادي عشر = أول ثلاثة تصاميم من «مرحلة أولى» بنفس
         # الشكل، لكن بـ QR المرحلة الثانية الموقّع (٩ تاجات) عند الطباعة من هنا.
         from app.ui.screens.saudi_invoice_print_phase1 import (
@@ -2702,6 +2828,11 @@ class SaudiSalesInvoicePage(QWidget):
             "ركن نصر",            # v37، بـ QR المرحلة الثانية الموقّع
             "تموينات",            # v38، بـ QR المرحلة الثانية الموقّع
             "الفتج2",             # v39، بـ QR المرحلة الثانية الموقّع
+            "المتكاملة",          # v9، أُعيد إظهاره (2026-10-29)
+            "الإسناد الماسي",     # v10، أُعيد إظهاره (2026-10-29)
+            "اقاسيم",             # v11، أُعيد إظهاره (2026-10-29)
+            "نموذج الذهب",        # v40، بـ QR المرحلة الثانية الموقّع (2026-10-30)
+            "متكاملة جديد",       # v41، بـ QR المرحلة الثانية الموقّع (2026-11-03)
         )
         choice = choose_invoice_template(parent or self, action_label, options, orientation="vertical")
         if choice is None:
@@ -2742,6 +2873,11 @@ class SaudiSalesInvoicePage(QWidget):
             32: build_invoice_html_v37,       # «ركن نصر»
             33: build_invoice_html_v38,       # «تموينات»
             34: build_invoice_html_v39,       # «الفتج2»
+            35: build_invoice_html_v9,        # «المتكاملة»
+            36: build_invoice_html_v10,       # «الإسناد الماسي»
+            37: build_invoice_html_v11,       # «اقاسيم»
+            38: build_invoice_html_v40,       # «نموذج الذهب»
+            39: build_invoice_html_v41,       # «متكاملة جديد»
         }.get(choice, build_invoice_html)
 
     def print_menu_actions(self) -> "tuple[tuple[str, str, str, Callable[[], None]], ...]":
@@ -3184,6 +3320,7 @@ class SaudiSalesInvoicePage(QWidget):
                 # no unit was picked. NOT the ZATCA unit_code (PCE).
                 "unit": line.get("unit_name"),
                 "description": line.get("item_description"),
+                "karat": line.get("karat"),
                 "price": price,
                 "before": before,
                 "vat_amount": vat_amount,
@@ -3227,6 +3364,7 @@ class SaudiSalesInvoicePage(QWidget):
                 "logo_mime": seller_full.get("logo_mime"),
                 "stamp": seller_full.get("stamp"),
                 "stamp_mime": seller_full.get("stamp_mime"),
+                "phone": seller_full.get("phone") or "",
             },
             "customer": {
                 "code": header.get("customer_id") or "",
@@ -3249,6 +3387,7 @@ class SaudiSalesInvoicePage(QWidget):
         data["show_stamp"] = self._stamp_enabled()
         data["show_unit"] = self._unit_enabled()
         data["show_description"] = self._description_enabled()
+        data["show_gold"] = self._gold_enabled()
         data["printed_by"] = self._printed_by()
         data["qr_payload"] = self._resolve_qr_payload(data, loaded.get("zatca"))
         return data
@@ -3288,6 +3427,10 @@ class SaudiSalesInvoicePage(QWidget):
             "received_from": inv.get("customer", {}).get("name") or "",
             # «سند عقيل» prints «#code - name»; the other layouts ignore it.
             "received_from_code": inv.get("customer", {}).get("code") or "",
+            # «سند النخبة» prints the payer's address / VAT / mobile under the name.
+            "received_from_address": inv.get("customer", {}).get("address") or "",
+            "received_from_vat": inv.get("customer", {}).get("vat") or "",
+            "received_from_phone": inv.get("customer", {}).get("phone") or "",
             # «سند الامل» prints the settled invoice's number in its رقم المرجع column.
             "reference": invoice_number,
             "purpose": (

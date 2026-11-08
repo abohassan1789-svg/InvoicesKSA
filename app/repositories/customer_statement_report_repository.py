@@ -164,7 +164,7 @@ class CustomerStatementReportRepository:
                     si.document_status::text      AS invoice_status,
                     NULL::text                    AS voucher_number
                 FROM sales_invoices si
-                WHERE {invoice_where} AND lower(si.payment_type) = 'cash'
+                WHERE {invoice_where} AND lower(si.payment_type) <> 'credit'
             ),
             voucher_rows AS (
                 SELECT

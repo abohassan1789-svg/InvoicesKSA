@@ -38,7 +38,7 @@ from app.models.sales_invoice import (
     MAX_INVOICE_DISCOUNT_RATE,
     MONEY_QUANT,
     PAYMENT_CASH,
-    PAYMENT_CREDIT,
+    PAYMENT_TYPES,
     QTY_PRICE_QUANT,
     STATUS_APPROVED,
     STATUS_DRAFT,
@@ -440,7 +440,7 @@ class SaudiSalesInvoiceService:
 
     @staticmethod
     def _clean_payment_type(value: Any) -> str:
-        if value not in (PAYMENT_CASH, PAYMENT_CREDIT):
+        if value not in PAYMENT_TYPES:
             raise SaudiSalesInvoiceValidationError("نوع الدفع غير صالح.")
         return value
 

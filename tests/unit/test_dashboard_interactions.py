@@ -74,10 +74,11 @@ def test_home_dashboard_counts_use_phase2_sales_sources():
     assert any("FROM customers" in sql for sql in db.count_sql)
     assert any("FROM products" in sql for sql in db.count_sql)
     assert any(
-        "FROM sales_invoices" in sql and params == ["cash"] for sql, params in db.sum_sql
+        "FROM sales_invoices" in sql and params == [["cash", "bank_transfer", "cheque", "pos"]]
+        for sql, params in db.sum_sql
     )
     assert any(
-        "FROM sales_invoices" in sql and params == ["credit"] for sql, params in db.sum_sql
+        "FROM sales_invoices" in sql and params == [["credit"]] for sql, params in db.sum_sql
     )
     assert any("FROM receipt_vouchers" in sql for sql, _params in db.sum_sql)
 
@@ -123,12 +124,13 @@ def test_crm_dashboard_money_applies_customer_company_and_date_filters():
     cash_sql, cash_params = next(
         (sql, params)
         for sql, params in db.sum_sql
-        if "sales_invoices" in sql and params and params[0] == "cash"
+        if "sales_invoices" in sql and params and "cash" in params[0]
     )
     assert "si.customer_id = %s" in cash_sql
     assert "si.seller_company_id = %s" in cash_sql
     assert "si.issue_datetime >= %s::date" in cash_sql
-    assert cash_params == ["cash", 5, 2, "2026-01-01", "2026-01-31"]
+    # «نقدي» sums every type paid on issue: نقدي / تحويل / شيك / نقاط بيع (2026-11-08).
+    assert cash_params == [["cash", "bank_transfer", "cheque", "pos"], 5, 2, "2026-01-01", "2026-01-31"]
 
     voucher_sql, voucher_params = next(
         (sql, params) for sql, params in db.sum_sql if "receipt_vouchers" in sql

@@ -134,7 +134,8 @@ def test_customer_balance_for_one_company():
     # Same movements as the customer statement: invoices (debit), cash invoices'
     # settlements + receipt vouchers (credit), up to and including the date.
     assert "FROM sales_invoices si" in sql
-    assert "lower(si.payment_type) = 'cash'" in sql
+    # تحويل / شيك / نقاط بيع settle like cash (2026-11-08): everything but آجل.
+    assert "lower(si.payment_type) <> 'credit'" in sql
     assert "FROM receipt_vouchers rv" in sql
     assert "si.issue_datetime < (%(d)s::date + INTERVAL '1 day')" in sql
     assert "rv.voucher_date <= %(d)s::date" in sql

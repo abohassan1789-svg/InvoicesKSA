@@ -379,3 +379,22 @@ def test_opening_balance_is_none_when_it_cannot_be_read() -> None:
 
     service = CustomerStatementReportService(_Broken([]))
     assert service.opening_balance(CustomerStatementRequest(customer_id=1, date_from="2026-03-01")) is None
+
+
+def test_opening_totals_keep_debit_and_credit_apart() -> None:
+    repo = _FakeRepo([_invoice_row(1, "INV-1", "credit", "1000.00"), _cash_payment_row(2, "INV-2", "300.00")])
+    service = CustomerStatementReportService(repo)
+    request = CustomerStatementRequest(customer_id="1", company_id=10, date_from="2026-03-01")
+    assert service.opening_totals(request) == {"debit": Decimal("1000.00"), "credit": Decimal("300.00")}
+    assert service.opening_balance(request) == Decimal("700.00")
+    assert CustomerStatementReportService(_FakeRepo([])).opening_totals(
+        CustomerStatementRequest(customer_id=1)) == {"debit": Decimal("0"), "credit": Decimal("0")}
+
+
+@pytest.mark.parametrize("code, label", [("bank_transfer", "تحويل"), ("cheque", "شيك"), ("pos", "نقاط بيع")])
+def test_transfer_cheque_and_pos_invoices_read_like_cash(code, label) -> None:
+    repo = _FakeRepo([_invoice_row(1, "INV-9", code, "500.00"), _cash_payment_row(1, "INV-9", "500.00")])
+    result = CustomerStatementReportService(repo).fetch_report(CustomerStatementRequest(customer_id=1))
+    assert result.rows[0]["description"] == f"فاتورة مبيعات نقدية ({label}) رقم INV-9"
+    assert result.rows[1]["description"].startswith("سند قبض رقم")
+    assert result.summary["total_debit"] == result.summary["total_credit"] == Decimal("500.00")

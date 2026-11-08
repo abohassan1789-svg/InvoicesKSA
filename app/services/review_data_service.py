@@ -690,7 +690,7 @@ class ReviewDataService:
             "(SELECT COALESCE(SUM(si.total_including_vat), 0) FROM sales_invoices si "
             " WHERE si.customer_id = %(c)s AND (%(co)s::int IS NULL OR si.seller_company_id = %(co)s::int) "
             " AND si.issue_datetime < (%(d)s::date + INTERVAL '1 day') "
-            " AND lower(si.payment_type) = 'cash') "
+            " AND lower(si.payment_type) <> 'credit') "
             "+ (SELECT COALESCE(SUM(rv.amount), 0) FROM receipt_vouchers rv "
             " WHERE rv.customer_id = %(c)s AND (%(co)s::int IS NULL OR rv.company_id = %(co)s::int) "
             " AND rv.voucher_date <= %(d)s::date) AS total_credit"

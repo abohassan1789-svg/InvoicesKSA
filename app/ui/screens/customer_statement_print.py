@@ -69,6 +69,12 @@ one structure the user dictated — company and logo, customer, period, three ca
 portrait: v18 الكحلي المؤسسي, v19 الفيروزي الحديث, v20 العنابي الرسمي, v21 البرتقالي
 الحيوي, v22 البنكي الكحلي والأحمر, v23 الأزرق المتدرج.
 
+Two replicas of statements the user supplied follow: v24 «ثمار اليرموك» (an Odoo
+partner statement, portrait) and :func:`build_statement_html_v25` — «نموذج كشف
+حساب فاكهة الصيف» (2026-11-08), the Odoo «دفتر الأستاذ العام للشركاء» of «شركة فاكهة
+الصيف للتجارة»: A4 landscape at the source's own margins, DejaVu Sans / Arial, a
+Lato footer in the page margin with a live page count.
+
 Why this module renders through ``QWebEngineView`` and not the shared
 ``PrintManager`` / ``PdfExporter`` the report used before
 -----------------------------------------------------------------------
@@ -170,6 +176,8 @@ STATEMENT_TEMPLATE_OPTIONS: tuple[str, ...] = (
     "النموذج الثالث والعشرون",
     # «ثمار اليرموك» — نسخة من كشف حساب الشركاء الذي أرسله المستخدم (2026-10-22).
     "النموذج الرابع والعشرون",
+    # دفتر الأستاذ العام للشركاء من Odoo لشركة فاكهة الصيف (2026-11-08).
+    "نموذج كشف حساب فاكهة الصيف",
 )
 
 _ZERO = Decimal("0.00")
@@ -2391,6 +2399,281 @@ build_statement_html_v24.landscape = False  # type: ignore[attr-defined]
 
 
 # ---------------------------------------------------------------------------
+# النموذج الخامس والعشرون — «نموذج كشف حساب فاكهة الصيف» (added 2026-11-08). Landscape
+# ---------------------------------------------------------------------------
+# A replica of the Odoo «دفتر الأستاذ العام للشركاء» (partner ledger) the user
+# supplied for «شركة فاكهة الصيف للتجارة» (PDFium, A4 landscape, 2026-10-17): a
+# grey company box, then دفتر اليومية / حساب / المرجع / تاريخ الاستحقاق / الرقم
+# المطابق / المدين / الدائن / عملة المبلغ / الرصيد under the period label, a
+# partner row, the opening row, the movements and a bold total. Fonts as the
+# source: Arabic DejaVu Sans, Latin Helvetica (Arial metrics), footer Lato.
+# Geometry in CSS pt = PDF pt, measured off the source.
+_FS_ARABIC = "U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F"
+_FS_LATIN = "U+0000-00FF,U+2010-2027,U+2030-203A,U+20AC,U+2122"
+_FS_FONT = "'FS25Ar','Arial','Liberation Sans','Helvetica',sans-serif"
+# The footer prints in the page margin; its web fonts are preloaded by a hidden
+# copy of its text in the page (Chromium blanks a margin box whose font is unloaded).
+_FS_FOOT_FONT = "'FS25Foot','DejaVu Sans','Arial',sans-serif"
+_FS_ACCOUNT = "102"          # the receivable account the source prints on every line
+# (left, top, right, bottom) page margins, pt: the source's printable box is
+# 20 → 822.4 × 28 → …, with the footer in the bottom margin.
+_FS_MARGINS_PT = (20.0, 28.0, 19.6, 42.0)
+# Column widths (pt), date → balance, from the source's cell rules (787.06 pt).
+_FS_COLS = (102.30, 39.0, 39.0, 214.83, 74.17, 45.39, 70.33, 70.33, 65.86, 65.85)
+_FS_DISTRICT = re.compile(r"\s+(?=حي\s)")
+_FS_LETTER = re.compile(r"[A-Za-z؀-ۿ]")  # a line with no letter («3238 7867») stays LTR
+
+_FS_CSS = """
+  %(faces)s
+  .fs { font-family: %(font)s; color: #000; direction: rtl; padding-top: 0.5pt; margin-left: 0.8pt; }
+  /* Both blocks hang from the content box's LEFT edge (20 pt), like the source:
+     A4 is 1 pt narrower in Chromium than in the source's PDFium. */
+  .fs .box { background: #eee; width: 770.44pt; margin: 15.34pt auto 0 16.62pt; padding: 0 0 7.77pt;
+             display: flex; direction: rtl; box-sizing: border-box; }
+  .fs .box .me { flex: 0 0 511.56pt; box-sizing: border-box; padding-right: 6.16pt; }
+  .fs .box .flt { flex: 1 1 auto; padding-top: 23.56pt; }
+  .fs .box .ttl { font-size: 11.51pt; font-weight: 700; line-height: 13.81pt; margin: 5.1pt 0 13.61pt; }
+  .fs .box .ln { font-size: 7.67pt; line-height: 8.95pt; white-space: nowrap; }
+  .fs .box .ln.lt { direction: ltr; text-align: right; }
+  .fs table.lg { width: 787.06pt; margin: 12.79pt auto 0 0; table-layout: fixed; border-collapse: collapse; }
+  .fs .lg td, .fs .lg th { overflow-wrap: normal; word-break: normal; padding: 0 5pt; text-align: right;
+                           vertical-align: middle; font-weight: 400; }
+  .fs .lg thead tr.yr th { font-size: 8.31pt; font-weight: 700; line-height: 9.58pt; text-align: center;
+                            padding: 0; }
+  .fs .lg thead tr.hd th { font-size: 10.23pt; line-height: 12.15pt; padding-top: 1.76pt;
+                            padding-bottom: 1.44pt; }
+  /* Rules are inset shadows, not borders: Chromium snaps a border to whole
+     device pixels, which drifted every row by 0.25 pt. */
+  .fs .lg tbody td { font-size: 8.95pt; line-height: 10.87pt; padding-bottom: 1.28pt;
+                     box-shadow: inset 0 -0.4pt 0 #e0e2e6; }
+  .fs .lg tbody tr.pt td, .fs .lg tbody tr.op td { padding-bottom: 1.92pt; box-shadow: inset 0 -0.64pt 0 #c9ccd2; }
+  .fs .lg tbody tr.pt td.nm { padding-right: 11.44pt; }
+  .fs .lg tbody tr.op td.nm { padding-right: 11.69pt; }
+  .fs .lg tbody td.dt { padding-right: 15.66pt; white-space: nowrap; }
+  .fs .lg tbody td.du { white-space: nowrap; }
+  .fs .lg tbody td.rf { padding-right: 10.05pt; }
+  .fs .lg tbody tr.tt td { font-weight: 700; padding-bottom: 2.55pt; box-shadow: inset 0 -1.28pt 0 #9da1aa; }
+  .fs .lg tbody tr.tt td.nm { padding-right: 7.49pt; color: #212121; }
+  .fs .lg .n { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+  /* Margin boxes print only fonts that are already loaded, so the footer's
+     text is laid out once, hidden, in the page itself. */
+  .fs .ft { position: absolute; top: 0; left: 0; visibility: hidden; font-family: %(foot)s; font-size: 10.25pt; }
+  @page {
+    @bottom-right { content: "%(printed)s"; direction: rtl; text-align: right; vertical-align: top;
+                    padding-right: 8.61pt; font-family: %(foot)s; font-size: 10.25pt; line-height: 12pt;
+                    padding-top: 1.3pt; }
+    @bottom-center { content: "%(company)s"; direction: rtl; text-align: center; vertical-align: top;
+                     padding-left: 5.2pt; font-family: %(foot)s; font-size: 10.25pt; line-height: 12pt; padding-top: 1.3pt; }
+    @bottom-left { content: counter(page) "   /   " counter(pages); white-space: pre; direction: rtl;
+                   text-align: left; vertical-align: top; padding-left: 13.18pt; font-family: %(foot)s; font-size: 10.25pt;
+                   line-height: 12pt; padding-top: 1.3pt; }
+  }
+"""
+
+
+def _fs_faces() -> str:
+    """Arabic DejaVu Sans 400/700 for the body (Latin falls through to Arial) —
+    the bundled faces «المتكاملة جديد» uses."""
+    from app.ui.screens.saudi_invoice_print_v41 import _font_uri
+
+    faces = (
+        ("FS25Ar", "dejavu_sans_arabic.woff2", 400, _FS_ARABIC),
+        ("FS25Ar", "dejavu_sans_bold_arabic.woff", 700, _FS_ARABIC),
+        ("FS25Foot", "lato_medium_latin.woff", 400, _FS_LATIN),
+        ("FS25Foot", "dejavu_sans_arabic.woff2", 400, _FS_ARABIC),
+    )
+    css = []
+    for family, name, weight, rng in faces:
+        uri = _font_uri(name)
+        if uri:
+            fmt = "woff2" if name.endswith(".woff2") else "woff"
+            css.append(f"@font-face {{ font-family:'{family}'; font-weight:{weight}; "
+                       f"src:url({uri}) format('{fmt}'); unicode-range:{rng}; }}")
+    return "\n  ".join(css)
+
+
+def _fs_date(value: Any) -> str:
+    """«13 يناير, 2026», as the source."""
+    day = _parse(value)
+    if day is None:
+        return _esc(value)
+    return f"{day.day:02d} {_MONTHS_AR[day.month - 1]}, {day.year}"
+
+
+def _fs_sr(value: Any) -> str:
+    return f'<span class="n">{_money(_d(value))} SR</span>'
+
+
+def _fs_period(data: dict[str, Any]) -> str:
+    """The source's column-group label: the year for a statement from 1 January
+    («2026», as Odoo's «هذه السنة»), else the range."""
+    start, end = _parse(data.get("date_from_label")), _parse(data.get("date_to_label"))
+    if start and (start.month, start.day) == (1, 1) and (end is None or end.year == start.year):
+        return str(start.year)
+    if start and end:
+        return f"من {_dt(start.strftime('%d/%m/%Y'))} إلى {_dt(end.strftime('%d/%m/%Y'))}"
+    if start:
+        return f"من {_dt(start.strftime('%d/%m/%Y'))}"
+    if end:
+        return f"حتى {_dt(end.strftime('%d/%m/%Y'))}"
+    years = {d.year for d in (_parse(r.get("transaction_date")) for r in _rows(data)) if d}
+    return str(years.pop()) if len(years) == 1 else ""
+
+
+def _fs_company_lines(company: dict[str, Any]) -> list[str]:
+    """Name · street · district «- الرقم الضريبي (VAT)» · city … · country · VAT
+    (· CR), the source's Odoo address block. A district («حي …») sharing a part
+    with the street gets a line of its own, as Odoo's street2."""
+    parts: list[str] = []
+    for part in address_lines(company.get("address_ar"), 6):
+        parts.extend(p.strip() for p in _FS_DISTRICT.split(part) if p.strip())
+    vat = str(company.get("vat_number") or "").strip()
+    if vat:
+        tag = f"الرقم الضريبي ({vat})"
+        at = 1 if len(parts) > 1 else 0
+        if parts:
+            parts[at] = f"{parts[at]} - {tag}"
+        else:
+            parts.append(tag)
+    lines = [str(company.get("name_ar") or "").strip(), *parts, "المملكة العربية السعودية"]
+    if vat:
+        lines.append(f"ضريبة القيمة المضافة: {vat}")
+    cr = str(company.get("commercial_registration") or "").strip()
+    if cr:
+        lines.append(f"السجل التجاري: {cr}")
+    return [ln for ln in lines if ln]
+
+
+def _fs_opening(data: dict[str, Any]) -> tuple[Decimal, Decimal] | None:
+    """Debit and credit before «من»: ``opening_totals`` when the screen read them,
+    else the net ``opening_balance`` on its own side; ``None`` when unknown."""
+    totals = data.get("opening_totals")
+    if isinstance(totals, dict):
+        return _d(totals.get("debit")), _d(totals.get("credit"))
+    raw = data.get("opening_balance")
+    if raw is None:
+        return None
+    net = _d(raw)
+    return (net, _ZERO) if net >= 0 else (_ZERO, -net)
+
+
+def _fs_is_invoice(row: dict[str, Any]) -> bool:
+    """An invoice line (journal INV) or a payment (CASH): the service's
+    ``source_type``, else — for a row without it — its debit side."""
+    kind = row.get("source_type")
+    return kind == "sales_invoice" if kind else _d(row.get("debit")) > 0
+
+
+def _fs_ref(row: dict[str, Any]) -> str:
+    """The source's المرجع: the invoice name, or «<سند>-سداد-سداد» for a payment."""
+    _, number = _move(row)
+    if _fs_is_invoice(row):
+        invoice = str(row.get("sales_invoice_number") or "").strip()
+        return _esc(invoice if invoice and invoice != "-" else number)
+    return _esc(f"{number}-سداد-سداد")
+
+
+def build_statement_html_v25(data: dict[str, Any]) -> str:
+    """«نموذج كشف حساب فاكهة الصيف»: the user's Odoo partner ledger, live.
+
+    One partner block per customer (the statement's customer, or each customer
+    in turn for «الكل»): the partner row carries its opening + period totals,
+    then «الرصيد الافتتاحي» (single customer only, when there is one) and its
+    movements with a running balance; the closing «الإجمالي» sums every block.
+    """
+    rows = _rows(data)
+    company = data.get("company") if isinstance(data.get("company"), dict) else None
+    customer = data.get("customer") if isinstance(data.get("customer"), dict) else None
+    period = _fs_period(data)
+    single = bool(customer) or str(data.get("customer_label") or "الكل") != "الكل"
+
+    groups: "OrderedDict[str, list[dict[str, Any]]]" = OrderedDict()
+    if single:
+        name = (customer or {}).get("customer_name") or data.get("customer_label") or ""
+        groups[str(name)] = rows
+    else:
+        for r in rows:
+            groups.setdefault(str(r.get("customer_name") or ""), []).append(r)
+    opening = _fs_opening(data) if single else None
+
+    def num_cells(debit: Any, credit: Any, amount: Any, balance: Any) -> str:
+        cell = lambda v: f"<td>{_fs_sr(v)}</td>" if v is not None else "<td></td>"  # noqa: E731
+        return cell(debit) + cell(credit) + cell(amount) + cell(balance)
+
+    body: list[str] = []
+    total_debit = total_credit = _ZERO
+    for name, items in groups.items():
+        o_debit, o_credit = opening or (_ZERO, _ZERO)
+        debit = o_debit + sum((_d(r.get("debit")) for r in items), _ZERO)
+        credit = o_credit + sum((_d(r.get("credit")) for r in items), _ZERO)
+        total_debit += debit
+        total_credit += credit
+        body.append(f'<tr class="pt"><td class="nm" colspan="6">{_esc(name)}</td>'
+                    + num_cells(debit, credit, None, debit - credit) + "</tr>")
+        balance = o_debit - o_credit
+        if o_debit or o_credit:
+            body.append('<tr class="op"><td class="nm" colspan="6">الرصيد الافتتاحي</td>'
+                        + num_cells(o_debit, o_credit, None, balance) + "</tr>")
+        for r in items:
+            d, c = _d(r.get("debit")), _d(r.get("credit"))
+            balance += d - c
+            invoice = _fs_is_invoice(r)
+            when = _fs_date(r.get("transaction_date"))
+            body.append(
+                f'<tr><td class="dt">{when}</td><td>{"INV" if invoice else "CASH"}</td>'
+                f"<td>{_FS_ACCOUNT}</td><td class=\"rf\">{_fs_ref(r)}</td>"
+                f'<td class="du">{when if invoice else ""}</td><td></td>'
+                + num_cells(d or None, c or None, d - c, balance) + "</tr>")
+    body.append('<tr class="tt"><td class="nm" colspan="6">الإجمالي</td>'
+                + num_cells(total_debit, total_credit, None, total_debit - total_credit) + "</tr>")
+
+    colgroup = "<colgroup>" + "".join(f'<col style="width:{w}pt;">' for w in _FS_COLS) + "</colgroup>"
+    heads = ("", "دفتر اليومية", "حساب", "المرجع", "تاريخ الاستحقاق", "الرقم المطابق",
+             "المدين", "الدائن", "عملة المبلغ", "الرصيد")
+    thead = (f'<thead><tr class="yr"><th></th><th colspan="9">{period}</th></tr>'
+             '<tr class="hd">' + "".join(f"<th>{h}</th>" for h in heads) + "</tr></thead>")
+    table = f'<table class="lg">{colgroup}{thead}<tbody>{"".join(body)}</tbody></table>'
+
+    box = ""
+    if company:
+        partner = (customer or {}).get("customer_name") or data.get("customer_label") or "الكل"
+        filters = (period, f"الشركاء: {partner}", "فئات الشركاء: الكل", "الخيارات: القيود المُرحلة فقط")
+        box = (
+            '<div class="box"><div class="me"><div class="ttl">دفتر الأستاذ العام للشركاء</div>'
+            + "".join(f'<div class="ln{"" if _FS_LETTER.search(t) else " lt"}">{_esc(t)}</div>'
+                      for t in _fs_company_lines(company))
+            + '</div><div class="flt">'
+            + "".join(f'<div class="ln">{t if i == 0 else _esc(t)}</div>' for i, t in enumerate(filters))
+            + "</div></div>"
+        )
+    else:
+        box = ('<div class="box"><div class="me"><div class="ttl">دفتر الأستاذ العام للشركاء</div></div>'
+               f'<div class="flt"><div class="ln">{period}</div></div></div>')
+
+    def css_text(value: str) -> str:
+        # One line (a raw newline would end the CSS string and drop the footer).
+        return " ".join(value.split()).replace("\\", "\\\\").replace('"', '\\"')
+
+    from datetime import datetime
+
+    printed = datetime.now().strftime("%Y-%m-%d %H:%M")
+    company_name = str((company or {}).get("name_ar") or "")
+    css = _FS_CSS % {
+        "faces": _fs_faces(), "font": _FS_FONT, "foot": _FS_FOOT_FONT,
+        "printed": css_text(printed), "company": css_text(company_name),
+    }
+    footer = f'<div class="ft">{_esc(printed)} {_esc(company_name)} 0123456789 /</div>'
+    return _document(
+        _style(css) + '<div class="fs">' + box + table + _empty_note(data) + _stamp(data) + footer + "</div>",
+        landscape=True,
+    )
+
+
+build_statement_html_v25.landscape = True  # type: ignore[attr-defined]
+build_statement_html_v25.margins_pt = _FS_MARGINS_PT  # type: ignore[attr-defined]
+
+
+# ---------------------------------------------------------------------------
 # Dispatch + page layout
 # ---------------------------------------------------------------------------
 _BUILDERS: dict[int, Callable[[dict[str, Any]], str]] = {
@@ -2418,6 +2701,7 @@ _BUILDERS: dict[int, Callable[[dict[str, Any]], str]] = {
     22: build_statement_html_v22,
     23: build_statement_html_v23,
     24: build_statement_html_v24,
+    25: build_statement_html_v25,
 }
 
 
@@ -2449,6 +2733,16 @@ def statement_page_layout(html_builder: Callable[[dict[str, Any]], str]) -> QPag
     it can be decided.
     """
     landscape = bool(getattr(html_builder, "landscape", True))
+    margins_pt = getattr(html_builder, "margins_pt", None)
+    if margins_pt:
+        # A replica template («فاكهة الصيف») carries its source's own margins, in
+        # points: its footer prints in the bottom margin.
+        return QPageLayout(
+            QPageSize(QPageSize.A4),
+            QPageLayout.Landscape if landscape else QPageLayout.Portrait,
+            QMarginsF(*margins_pt),
+            QPageLayout.Point,
+        )
     return QPageLayout(
         QPageSize(QPageSize.A4),
         QPageLayout.Landscape if landscape else QPageLayout.Portrait,

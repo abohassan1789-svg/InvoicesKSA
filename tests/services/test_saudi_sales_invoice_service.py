@@ -1011,3 +1011,37 @@ def test_permission_denied_blocks_delete():
     allow_all["n"] = False
     with pytest.raises(SaudiSalesInvoicePermissionError):
         svc.delete_draft(a["header"]["id"])
+
+
+# --- payment types widened 2026-11-08: نقدي / آجل / تحويل / شيك / نقاط بيع ------
+@pytest.mark.parametrize("code", ["cash", "credit", "bank_transfer", "cheque", "pos"])
+def test_every_payment_type_is_accepted(code):
+    svc = make_service()
+    svc.create_draft(valid_form(payment_type=code))
+
+
+def test_payment_types_are_the_users_dropdown_in_order():
+    from app.models.sales_invoice import PAID_PAYMENT_TYPES, PAYMENT_LABELS_AR, PAYMENT_TYPES
+
+    assert [PAYMENT_LABELS_AR[c] for c in PAYMENT_TYPES] == ["نقدي", "آجل", "تحويل", "شيك", "نقاط بيع"]
+    assert "credit" not in PAID_PAYMENT_TYPES and len(PAID_PAYMENT_TYPES) == 4
+
+
+@pytest.mark.parametrize("value, paid", [
+    ("cash", True), ("bank_transfer", True), ("cheque", True), ("pos", True),
+    ("نقدي", True), ("تحويل", True), ("شيك", True), ("نقاط بيع", True),
+    ("credit", False), ("آجل", False), ("", False), (None, False),
+])
+def test_is_paid_payment_treats_everything_but_credit_like_cash(value, paid):
+    from app.models.sales_invoice import is_paid_payment
+
+    assert is_paid_payment(value) is paid
+
+
+@pytest.mark.parametrize("code, means", [
+    ("cash", "10"), ("credit", "30"), ("bank_transfer", "42"), ("cheque", "20"), ("pos", "48"),
+])
+def test_zatca_payment_means_code_per_type(code, means):
+    from app.services.saudi_zatca_generator import _PAYMENT_MEANS
+
+    assert _PAYMENT_MEANS[code] == means

@@ -461,6 +461,13 @@ def test_payment_combo_stores_codes_not_labels(page):
     assert {"cash", "credit"} <= codes
 
 
+def test_payment_combo_lists_the_five_types_in_order(page):
+    combo = page.payment_combo
+    assert [combo.itemText(i) for i in range(combo.count())] == ["نقدي", "آجل", "تحويل", "شيك", "نقاط بيع"]
+    assert [combo.itemData(i) for i in range(combo.count())] == [
+        "cash", "credit", "bank_transfer", "cheque", "pos"]
+
+
 def test_selecting_seller_fills_seller_vat(page):
     # index 0 is the "choose" placeholder; index 1 is company 10.
     page.seller_combo.setCurrentIndex(1)

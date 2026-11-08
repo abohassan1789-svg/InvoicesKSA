@@ -40,6 +40,8 @@ from app.ui.screens.customer_statement_print import (
     build_statement_html_v22,
     build_statement_html_v23,
     build_statement_html_v24,
+    build_statement_html_v25,
+    statement_page_layout,
     _move,
     _settlement_days,
     rows_with_balance,
@@ -90,18 +92,23 @@ FIFTH_BUILDERS = [
 SIXTH_BUILDERS = [
     ("النموذج الرابع والعشرون", build_statement_html_v24),
 ]
+# The seventh, 2026-11-08: a replica of the user's Odoo partner ledger of «فاكهة الصيف».
+SEVENTH_BUILDERS = [
+    ("نموذج كشف حساب فاكهة الصيف", build_statement_html_v25),
+]
 ALL_BUILDERS = (BUILDERS + NEW_BUILDERS + SECOND_BUILDERS + THIRD_BUILDERS + FOURTH_BUILDERS
-                + FIFTH_BUILDERS + SIXTH_BUILDERS)
-# Every template designed here — not the sixth pick, which keeps its source's
-# letterhead (no English name), title, opening balance and footer line.
-HOUSE_BUILDERS = [b for b in ALL_BUILDERS if b not in SIXTH_BUILDERS]
+                + FIFTH_BUILDERS + SIXTH_BUILDERS + SEVENTH_BUILDERS)
+# Every template designed here — not the replicas (sixth and seventh picks), which
+# keep their source's letterhead (no English name), title, opening balance and footer.
+REPLICA_BUILDERS = SIXTH_BUILDERS + SEVENTH_BUILDERS
+HOUSE_BUILDERS = [b for b in ALL_BUILDERS if b not in REPLICA_BUILDERS]
 # Every template but النموذج التاسع, which carries the identity in its side
 # column instead of the three-column letterhead, النموذج الخامس عشر, whose top
 # is the sender block beside the envelope window, and the fifth pick, whose
 # header (logo, company, then the title) the user dictated.
 LETTERHEAD_BUILDERS = [b for b in ALL_BUILDERS
                        if b[1] not in (build_statement_html_v9, build_statement_html_v15)
-                       and b not in FIFTH_BUILDERS and b not in SIXTH_BUILDERS]
+                       and b not in FIFTH_BUILDERS and b not in REPLICA_BUILDERS]
 
 
 def _header_labels(html_text: str) -> list[str]:
@@ -328,6 +335,8 @@ def test_every_template_prints_the_movements_and_the_totals(label: str, builder)
     assert "58,200.00" in html, f"{label}: the difference is missing"
     if (label, builder) in FIFTH_BUILDERS:   # the number has its own column there
         assert "سند قبض</td>" in html and "PA-014" in html, f"{label}: a movement is missing"
+    elif (label, builder) in SEVENTH_BUILDERS:   # Odoo's المرجع: «<move>-سداد-سداد»
+        assert "PA-014-سداد-سداد" in html, f"{label}: a movement is missing"
     else:
         assert "سند قبض رقم PA-014" in html, f"{label}: a description is missing"
 
@@ -459,7 +468,7 @@ def test_every_picker_option_has_a_builder() -> None:
     """A fourth option added to the picker without a builder would silently fall
     back to النموذج الأول — the exact bug the invoice dispatch test guards."""
     assert len(STATEMENT_TEMPLATE_OPTIONS) == len(_BUILDERS)
-    assert sorted(_BUILDERS) == list(range(1, 25))
+    assert sorted(_BUILDERS) == list(range(1, 26))
     for index, (_label, build) in enumerate(ALL_BUILDERS, start=1):
         assert _BUILDERS[index] is build
 
@@ -866,3 +875,120 @@ def test_v24_stamp_prints_once_after_the_totals() -> None:
     assert html.count(_STAMP_URI) == 1
     assert html.index("</table>") < html.index(_STAMP_URI) < html.index("تم إنشاء الكشف")
     assert "co-stamp" not in build_statement_html_v24(_data())
+
+
+# ======================================================================
+# «نموذج كشف حساب فاكهة الصيف» (2026-11-08, the user's Odoo partner ledger)
+# ======================================================================
+_FRUIT = {
+    "id": 139, "name_ar": "شركة فاكهة الصيف للتجارة", "name_en": None, "commercial_registration": None,
+    "vat_number": "310613422700003", "address_ar": "ابي سعد الوزير حي العزيزية - الرياض 14512 - 3238 7867",
+}
+
+
+def _v25_body(html: str) -> str:
+    return html.split("<tbody>")[1].split("</tbody>")[0]
+
+
+def test_v25_is_the_last_picker_option() -> None:
+    assert STATEMENT_TEMPLATE_OPTIONS[-1] == "نموذج كشف حساب فاكهة الصيف"
+    assert _BUILDERS[len(STATEMENT_TEMPLATE_OPTIONS)] is build_statement_html_v25
+
+
+def test_v25_columns_are_the_source_ledger() -> None:
+    heads = _header_labels(build_statement_html_v25(_data()))
+    assert heads[-10:] == ["", "دفتر اليومية", "حساب", "المرجع", "تاريخ الاستحقاق", "الرقم المطابق",
+                           "المدين", "الدائن", "عملة المبلغ", "الرصيد"]
+
+
+def test_v25_lines_carry_journal_reference_due_date_and_signed_amount() -> None:
+    body = _v25_body(build_statement_html_v25(_data()))
+    invoice = body.split("<tr>")[1]
+    assert ">INV<" in invoice and ">985<" in invoice
+    assert invoice.count("04 مارس, 2026") == 2            # التاريخ + تاريخ الاستحقاق
+    payment = body.split("<tr>")[2]
+    assert ">CASH<" in payment and "PA-014-سداد-سداد" in payment
+    assert "-20,000.00 SR" in payment and "45,550.00 SR" in payment
+    assert payment.count("أبريل") == 1                    # no due date on a payment
+
+
+def test_v25_partner_row_and_total_include_the_opening_sides() -> None:
+    html = build_statement_html_v25({**_data(), "opening_totals": {"debit": Decimal("1000"),
+                                                                   "credit": Decimal("400")}})
+    body = _v25_body(html)
+    partner = body.split('<tr class="pt">')[1].split("</tr>")[0]
+    assert "شركة الريادة" in partner and "79,200.00 SR" in partner and "20,400.00 SR" in partner
+    assert "58,800.00 SR" in partner
+    opening = body.split('<tr class="op">')[1].split("</tr>")[0]
+    assert "الرصيد الافتتاحي" in opening and "1,000.00 SR" in opening and "400.00 SR" in opening
+    assert "600.00 SR" in opening
+    assert "66,150.00 SR" in body                          # 600 + 65,550 carried into the first line
+    total = body.split('<tr class="tt">')[1]
+    assert "الإجمالي" in total and "79,200.00 SR" in total and "58,800.00 SR" in total
+
+
+def test_v25_prints_no_opening_row_without_an_opening_balance() -> None:
+    assert "الرصيد الافتتاحي" not in build_statement_html_v25(_data())
+    zero = {**_data(), "opening_totals": {"debit": Decimal("0"), "credit": Decimal("0")}}
+    assert "الرصيد الافتتاحي" not in build_statement_html_v25(zero)
+    net = build_statement_html_v25({**_data(), "opening_balance": Decimal("-250")})
+    assert "الرصيد الافتتاحي" in net and "-250.00 SR" in net
+
+
+def test_v25_period_label_is_the_year_from_first_january() -> None:
+    html = build_statement_html_v25(_data())             # 2026-01-01 → 2026-07-16
+    assert '<th colspan="9">2026</th>' in html
+    ranged = build_statement_html_v25({**_data(), "date_from_label": "2026-03-01"})
+    assert "من" in ranged.split('<th colspan="9">')[1].split("</th>")[0]
+    assert "01/03/2026" in ranged and "16/07/2026" in ranged
+    open_ended = build_statement_html_v25({**_data(), "date_from_label": "البداية", "date_to_label": "النهاية"})
+    assert '<th colspan="9">2026</th>' in open_ended       # every row in one year
+
+
+def test_v25_company_box_follows_the_odoo_address_block() -> None:
+    html = build_statement_html_v25({**_data(), "company": _FRUIT})
+    box = html.split('<div class="box">')[1].split("<table")[0]
+    lines = re.findall(r'<div class="ln[^"]*">([^<]*)</div>', box)
+    assert lines[:7] == ["شركة فاكهة الصيف للتجارة", "ابي سعد الوزير",
+                         "حي العزيزية - الرقم الضريبي (310613422700003)", "الرياض 14512", "3238 7867",
+                         "المملكة العربية السعودية", "ضريبة القيمة المضافة: 310613422700003"]
+    assert lines[7:] == ["2026", "الشركاء: شركة الريادة", "فئات الشركاء: الكل", "الخيارات: القيود المُرحلة فقط"]
+    assert '<div class="ln lt">3238 7867</div>' in box     # digits only → kept left-to-right
+    assert "دفتر الأستاذ العام للشركاء" in box
+
+
+def test_v25_all_customers_get_a_partner_row_each() -> None:
+    rows = [{**ROWS[0], "customer_name": "أ"}, {**ROWS[1], "customer_name": "ب"}, {**ROWS[2], "customer_name": "أ"}]
+    html = build_statement_html_v25({**_data(rows), "customer_label": "الكل", "customer": None,
+                                     "opening_totals": {"debit": Decimal("5"), "credit": Decimal("0")}})
+    body = _v25_body(html)
+    assert body.count('<tr class="pt">') == 2 and "الرصيد الافتتاحي" not in body
+    assert "78,200.00 SR" in body.split('<tr class="pt">')[1]          # أ: 65,550 + 12,650
+    assert "58,200.00 SR" in body.split('<tr class="tt">')[1]
+
+
+def test_v25_footer_is_in_the_page_margin_with_a_live_page_count() -> None:
+    html = build_statement_html_v25({**_data(), "company": _FRUIT})
+    assert 'counter(page) "   /   " counter(pages)' in html
+    assert '@bottom-center { content: "شركة فاكهة الصيف للتجارة"' in html
+    assert "FS25Foot" in html and "FS25Ar" in html
+    # A stored name with a line break (company 88's has one) must stay ONE CSS string.
+    broken = build_statement_html_v25({**_data(), "company": {**_FRUIT, "name_ar": 'شركة "أ"\nالتجارية'}})
+    assert '@bottom-center { content: "شركة \\"أ\\" التجارية"' in broken
+
+
+def test_v25_page_is_a4_landscape_with_the_source_margins() -> None:
+    from PySide6.QtGui import QPageLayout
+
+    layout = statement_page_layout(build_statement_html_v25)
+    assert layout.orientation() == QPageLayout.Landscape
+    margins = layout.margins(QPageLayout.Point)
+    assert (margins.left(), margins.top(), margins.right(), margins.bottom()) == (20.0, 28.0, 19.6, 42.0)
+    other = statement_page_layout(build_statement_html_v24).margins(QPageLayout.Millimeter)
+    assert round(other.left(), 3) == 12.0                # every other template keeps 12 mm
+
+
+def test_v25_stamp_prints_after_the_table() -> None:
+    html = build_statement_html_v25(_stamped())
+    assert html.count(_STAMP_URI) == 1 and html.index("</table>") < html.index(_STAMP_URI)
+    assert "co-stamp" not in build_statement_html_v25(_data())

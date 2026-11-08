@@ -43,6 +43,7 @@ import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import is_paid_payment
 from app.ui.screens.invoice_pagination import paginate, row_height, sheet_style
 from app.ui.screens.saudi_invoice_print import (
     QR_PRINT_PX,
@@ -230,6 +231,11 @@ def _is_cash(data: dict[str, Any]) -> bool:
     return "نقد" in label or "cash" in label
 
 
+def _is_paid(data: dict[str, Any]) -> bool:
+    """Paid on the invoice: نقدي, تحويل, شيك or نقاط بيع — anything but آجل."""
+    return is_paid_payment(data.get("payment_label") or data.get("payment_type"))
+
+
 # ---------------------------------------------------------------------------
 # Blocks
 # ---------------------------------------------------------------------------
@@ -349,7 +355,7 @@ def _totals_rows(data: dict[str, Any]) -> list[tuple[str, str, str]]:
         ("gross", "Invoice Gross Total (Inclusive of VAT) | إجمالي قيمة الفاتورة (شامل ضريبة القيمة المضافة)",
          _sar(total)),
     ]
-    paid = total if _is_cash(data) else Decimal("0")
+    paid = total if _is_paid(data) else Decimal("0")
     if paid:
         rows.append(("paid", f"Paid on {_esc(_date(data.get('issue_datetime')))}", _sar(paid)))
     rows.append(("due", "Amount Due", _sar(total - paid)))

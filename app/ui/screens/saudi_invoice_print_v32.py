@@ -43,6 +43,7 @@ import html
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import is_paid_payment
 from app.ui.screens.invoice_pagination import paginate, text_em, wrapped_lines, sheet_style
 from app.ui.screens.saudi_invoice_print import (
     _STAMP_FILTER,
@@ -140,6 +141,11 @@ def _date(value: Any) -> str:
 def _is_cash(data: dict[str, Any]) -> bool:
     label = str(data.get("payment_label") or data.get("payment_type") or "").lower()
     return "نقد" in label or "cash" in label
+
+
+def _is_paid(data: dict[str, Any]) -> bool:
+    """Paid on the invoice: نقدي, تحويل, شيك or نقاط بيع — anything but آجل."""
+    return is_paid_payment(data.get("payment_label") or data.get("payment_type"))
 
 
 def amount_in_words_shiyam(total: Any) -> str:
@@ -332,7 +338,6 @@ def _footer_html(data: dict[str, Any]) -> str:
     the paid line · the two signature boxes. Same final totals on every page."""
     totals = data.get("totals") or {}
     total = _dec(totals.get("total"))
-    cash = _is_cash(data)
     out = []
     border = f"{_p(1.0)}px solid {_RULE}"
     for left, top, right, bottom in (
@@ -363,7 +368,7 @@ def _footer_html(data: dict[str, Any]) -> str:
                    f'width:{_p(right - left - 2.5)}px;"><span>{en}</span><bdi>{ar}</bdi></div>')
         out.append(_text(416.7, top, 142.9, 9.0, _num(amount), align="center"))
 
-    paid = total if cash else Decimal("0")
+    paid = total if _is_paid(data) else Decimal("0")
     out.append(_text(58.6, 710.0, 90.0, 9.0, "Advance 0.00 Paid"))
     out.append(_rect(135.2, 707.7, 206.8, 722.0, fill="#ffffff"))
     out.append(_text(135.2, 709.1, 71.6, _fit(_num(paid), 70.0, 9.0), _num(paid), align="center"))

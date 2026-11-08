@@ -16,7 +16,7 @@ import datetime
 from decimal import Decimal
 from typing import Any, Callable, Sequence
 
-from PySide6.QtCore import QDate, QDateTime, Qt, QTimer, Signal
+from PySide6.QtCore import QDate, QDateTime, QItemSelectionModel, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -178,6 +178,9 @@ class EntityPickerDialog(QDialog):
         self._columns = list(columns)
         self._search_fn = search_fn
         self._id_key = id_key
+        # «عرض المزيد» raises _limit by _MORE_STEP each click; a new keyword
+        # resets it back to the initial page size.
+        self._initial_limit = limit
         self._limit = limit
         self._multi_select = multi_select
         self.selected: dict[str, Any] | None = None
@@ -191,7 +194,7 @@ class EntityPickerDialog(QDialog):
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(200)
-        self._timer.timeout.connect(self._run_search)
+        self._timer.timeout.connect(self._new_search)
 
         self._build_ui(title)
         self._run_search()
@@ -249,11 +252,52 @@ class EntityPickerDialog(QDialog):
         cancel_button.setMinimumWidth(110)
         style_button(cancel_button, "white")
         cancel_button.clicked.connect(self.reject)
+        self.more_button = QPushButton(f"▼ عرض المزيد (+{self._MORE_STEP})")
+        self.more_button.setFixedHeight(36)
+        self.more_button.setMinimumWidth(160)
+        self.more_button.setToolTip(f"تحميل {self._MORE_STEP} نتيجة إضافية في القائمة")
+        style_button(self.more_button, "white")
+        self.more_button.clicked.connect(self._load_more)
         bottom.addWidget(select_button)
         bottom.addWidget(cancel_button)
+        bottom.addWidget(self.more_button)
         bottom.addStretch(1)
         bottom.addWidget(self.count_label)
         root.addLayout(bottom)
+
+    _MORE_STEP = 200
+
+    def _new_search(self) -> None:
+        """A changed keyword starts again from the first page."""
+        self._limit = self._initial_limit
+        self._run_search()
+
+    def _load_more(self) -> None:
+        """Re-query with a bigger limit, keeping the user's selection and scroll."""
+        selected_ids = {
+            (self.table.item(r, 0).data(Qt.UserRole) or {}).get(self._id_key)
+            for r in self._selected_row_indexes()
+            if self.table.item(r, 0) is not None
+        }
+        scroll = self.table.verticalScrollBar().value()
+        old_count = len(self._rows)
+        self._limit += self._MORE_STEP
+        self._run_search()
+        if selected_ids:
+            selection = self.table.selectionModel()
+            for r, record in enumerate(self._rows):
+                if record.get(self._id_key) in selected_ids:
+                    index = self.table.model().index(r, 0)
+                    selection.select(
+                        index,
+                        QItemSelectionModel.Select | QItemSelectionModel.Rows,
+                    )
+        self.table.verticalScrollBar().setValue(scroll)
+        # Bring the first newly-loaded row into view so the user sees the gain.
+        if len(self._rows) > old_count:
+            self.table.scrollToItem(
+                self.table.item(old_count, 0), QAbstractItemView.PositionAtBottom
+            )
 
     def _run_search(self) -> None:
         try:
@@ -262,6 +306,13 @@ class EntityPickerDialog(QDialog):
             QMessageBox.critical(self, "فشل البحث", str(exc))
             self._rows = []
         self._fill()
+        # A full page means the database may hold more; a short one means we
+        # already have everything for this keyword.
+        has_more = len(self._rows) >= self._limit
+        self.more_button.setEnabled(has_more)
+        self.more_button.setText(
+            f"▼ عرض المزيد (+{self._MORE_STEP})" if has_more else "تم عرض كل النتائج"
+        )
 
     def _fill(self) -> None:
         self.table.setUpdatesEnabled(False)

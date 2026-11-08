@@ -42,7 +42,8 @@ _MUTED = "#6b7280"
 _PAD = 46
 _CONTENT_W = 816 - 2 * _PAD
 
-_PAYMENT_EN = {"نقدي": "Cash", "نقدا": "Cash", "آجل": "Credit", "تحويل": "Bank Transfer", "شبكة": "Card"}
+_PAYMENT_EN = {"نقدي": "Cash", "نقدا": "Cash", "آجل": "Credit", "تحويل": "Bank Transfer", "شبكة": "Card",
+               "شيك": "Cheque", "نقاط بيع": "POS"}
 
 _CSS = f"""
   .d26 {{ padding:0 {_PAD}px; font-family:'Cairo','Tajawal','Segoe UI','Tahoma',sans-serif; color:{_INK};

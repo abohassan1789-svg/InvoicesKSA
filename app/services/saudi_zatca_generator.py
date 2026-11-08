@@ -37,7 +37,9 @@ GENESIS_PIH = base64.b64encode(
 STATUS_GENERATED = "generated"
 
 # UBL PaymentMeans codes (UN/ECE 4461): cash = 10, credit transfer = 30.
-_PAYMENT_MEANS = {"cash": "10", "credit": "30"}
+# UNTDID 4461 PaymentMeansCode: 10 cash, 30 credit, 42 payment to bank account,
+# 20 cheque, 48 bank card (نقاط بيع).
+_PAYMENT_MEANS = {"cash": "10", "credit": "30", "bank_transfer": "42", "cheque": "20", "pos": "48"}
 
 
 def new_uuid() -> str:

@@ -353,3 +353,18 @@ def test_fetch_statement_is_read_only(schema):
     repo.fetch_statement(CustomerStatementFilters(customer_id=TARGET))
     repo.fetch_statement(CustomerStatementFilters(customer_id=TARGET, date_from="2026-01-01"))
     assert counts() == before
+
+
+
+@pytest.mark.parametrize("code", ["bank_transfer", "cheque", "pos"])
+def test_transfer_cheque_and_pos_invoices_get_a_settlement_like_cash(repo, code):
+    repo.db.execute(
+        "INSERT INTO sales_invoices (id, invoice_number, issue_datetime, customer_id, seller_company_id, "
+        " seller_name_ar_snapshot, payment_type, total_including_vat, document_status) "
+        "VALUES (90, 'INV-T', '2026-03-10 10:00+03', %s, %s, 'x', %s, '400.00', 'draft')",
+        [TARGET, COMPANY_A, code],
+    )
+    rows = repo.fetch_statement(
+        CustomerStatementFilters(customer_id=TARGET, date_from="2026-03-10", date_to="2026-03-10")
+    )
+    assert _numbers(rows) == [("inv", "INV-T"), ("pay", "INV-T")]

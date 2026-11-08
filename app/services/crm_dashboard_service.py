@@ -12,14 +12,16 @@ import logging
 from typing import Any
 
 from app.database.db import Database
+from app.models.sales_invoice import PAID_PAYMENT_TYPES, PAYMENT_CREDIT
 
 logger = logging.getLogger(__name__)
 
 UNSPECIFIED_LABEL = "غير محدد"
 
-# sales_invoices.payment_type values (mirrors app/models/sales_invoice.py).
-PAYMENT_CASH = "cash"
-PAYMENT_CREDIT = "credit"
+# «cash_sales» is every invoice paid on issue — نقدي, تحويل, شيك, نقاط بيع
+# (user 2026-11-08: they count exactly like cash) — and «credit_sales» the آجل ones.
+CASH_PAYMENT_CODES = list(PAID_PAYMENT_TYPES)
+CREDIT_PAYMENT_CODES = [PAYMENT_CREDIT]
 
 
 class CrmDashboardService:
@@ -35,8 +37,8 @@ class CrmDashboardService:
         return {
             "customers": self._count_table("customers"),
             "products": self._count_table("products"),
-            "cash_sales": self._sum_sales(PAYMENT_CASH, filters),
-            "credit_sales": self._sum_sales(PAYMENT_CREDIT, filters),
+            "cash_sales": self._sum_sales(CASH_PAYMENT_CODES, filters),
+            "credit_sales": self._sum_sales(CREDIT_PAYMENT_CODES, filters),
             "receipt_vouchers": self._sum_vouchers(filters),
         }
 
@@ -48,10 +50,10 @@ class CrmDashboardService:
             logger.exception("Failed to count rows in table %s", table)
             return 0
 
-    def _sum_sales(self, payment_type: str, filters: dict[str, Any] | None) -> float:
+    def _sum_sales(self, payment_types: list[str], filters: dict[str, Any] | None) -> float:
         conditions, params = self._invoice_conditions(filters)
-        conditions = ["lower(si.payment_type) = %s", *conditions]
-        params = [payment_type, *params]
+        conditions = ["lower(si.payment_type) = ANY(%s)", *conditions]
+        params = [payment_types, *params]
         sql = (
             "SELECT COALESCE(SUM(si.total_including_vat), 0) AS s "
             f"FROM sales_invoices si {self._where(conditions)}"

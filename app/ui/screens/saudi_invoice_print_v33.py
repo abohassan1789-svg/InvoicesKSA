@@ -38,6 +38,7 @@ import html
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import is_paid_payment
 from app.ui.screens.invoice_pagination import paginate, row_height, sheet_style, text_em
 from app.ui.screens.saudi_invoice_print import (
     _clean_ar_words,
@@ -150,6 +151,11 @@ def _date(value: Any) -> str:
 def _is_cash(data: dict[str, Any]) -> bool:
     label = str(data.get("payment_label") or data.get("payment_type") or "").lower()
     return "نقد" in label or "cash" in label
+
+
+def _is_paid(data: dict[str, Any]) -> bool:
+    """Paid on the invoice: نقدي, تحويل, شيك or نقاط بيع — anything but آجل."""
+    return is_paid_payment(data.get("payment_label") or data.get("payment_type"))
 
 
 def _one_line(text: Any) -> str:
@@ -265,11 +271,10 @@ def _info_html(data: dict[str, Any]) -> str:
             out.append(_text(top, fitted, f"<bdi>{_esc(value)}</bdi>", centre=188.0, width=154, rtl=not ltr,
                              wrap=True))
 
-    cash = _is_cash(data)
     for top, en, ar, ar_right, value in (
         (147.4, "INVoiCe  NO:", "رقم الفاتورة :", 552.3, str(data.get("invoice_number") or "")),
         (170.3, " Date : ", " التاريخ :", 544.7, _date(data.get("issue_datetime"))),
-        (199.0, "INVoiCe  Type :", "نوع الفاتوره :", 552.3, "مدفوع" if cash else "آجل"),
+        (199.0, "INVoiCe  Type :", "نوع الفاتوره :", 552.3, "مدفوع" if _is_paid(data) else "آجل"),
         (227.7, "paid By : ", "طريقة الدفع :", 553.9, str(data.get("payment_label") or "")),
     ):
         out.append(_text(top, size, en, left=335.7, width=80))

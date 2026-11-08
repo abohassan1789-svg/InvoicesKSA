@@ -50,11 +50,35 @@ STATUS_LABELS_AR = {
 
 PAYMENT_CASH = "cash"
 PAYMENT_CREDIT = "credit"
+# Added 2026-11-08 (user): paid on the invoice itself, so treated exactly like
+# cash everywhere (the statement's settlement row, «المبلغ المدفوع», dashboards).
+PAYMENT_BANK_TRANSFER = "bank_transfer"
+PAYMENT_CHEQUE = "cheque"
+PAYMENT_POS = "pos"
+
+# The «نوع الدفع» dropdown, in the user's order.
+PAYMENT_TYPES: tuple[str, ...] = (
+    PAYMENT_CASH, PAYMENT_CREDIT, PAYMENT_BANK_TRANSFER, PAYMENT_CHEQUE, PAYMENT_POS,
+)
+# Every type but آجل is settled when the invoice is issued.
+PAID_PAYMENT_TYPES: tuple[str, ...] = tuple(p for p in PAYMENT_TYPES if p != PAYMENT_CREDIT)
 
 PAYMENT_LABELS_AR = {
     PAYMENT_CASH: "نقدي",
     PAYMENT_CREDIT: "آجل",
+    PAYMENT_BANK_TRANSFER: "تحويل",
+    PAYMENT_CHEQUE: "شيك",
+    PAYMENT_POS: "نقاط بيع",
 }
+
+
+def is_paid_payment(value: object) -> bool:
+    """Whether a payment type — stored code or Arabic label — is settled on the
+    invoice, i.e. anything but آجل. Blank is unknown, not paid."""
+    text = str(value or "").strip().lower()
+    if not text:
+        return False
+    return text != PAYMENT_CREDIT and "آجل" not in text and "اجل" not in text
 
 # --- receipt-voucher numbering (سند القبض) ----------------------------------
 # The cash-receipt voucher a cash invoice produces — both the one PRINTED from

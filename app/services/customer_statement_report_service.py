@@ -22,14 +22,19 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from app.models.sales_invoice import voucher_serial_from_invoice_number
+from app.models.sales_invoice import (
+    PAYMENT_LABELS_AR,
+    is_paid_payment,
+    voucher_serial_from_invoice_number,
+)
 from app.repositories.customer_statement_report_repository import (
     CustomerStatementFilters,
     CustomerStatementReportRepository,
 )
 
-# Sales-invoice payment type that means an immediate (cash) sale. Anything else
-# (e.g. "credit") is treated as a credit / outstanding sale.
+# Sales-invoice payment type that means an immediate (cash) sale. تحويل / شيك /
+# نقاط بيع are paid on the invoice too and are treated exactly like it; only
+# "credit" (آجل) is an outstanding sale.
 PAYMENT_CASH = "cash"
 
 # Two decimal places for all money values (matches numeric(18,2)/numeric columns).
@@ -223,21 +228,30 @@ class CustomerStatementReportService:
         ``None`` when it cannot be read, so the template prints «—» rather than a
         made-up figure. The same SELECT as the statement itself, nothing written.
         """
+        totals = self.opening_totals(request)
+        return None if totals is None else totals["debit"] - totals["credit"]
+
+    def opening_totals(self, request: CustomerStatementRequest) -> dict[str, Decimal] | None:
+        """``{"debit", "credit"}`` of every movement before «من» — the two sides
+        of :meth:`opening_balance`, which «فاكهة الصيف» (النموذج الخامس والعشرون)
+        prints on its «الرصيد الافتتاحي» row. Zeros without a start date; ``None``
+        when unreadable."""
         try:
             customer_id = self._optional_id(request.customer_id, "")
             company_id = self._optional_id(request.company_id, "")
             date_from, _date_to = self._validate_dates(request.date_from, request.date_to)
             if not date_from:
-                return _ZERO
+                return {"debit": _ZERO, "credit": _ZERO}
             day_before = (date.fromisoformat(date_from[:10]) - timedelta(days=1)).isoformat()
             raw_rows = self.repository.fetch_statement(CustomerStatementFilters(
                 customer_id=customer_id, company_id=company_id, date_from=None, date_to=day_before))
         except Exception:  # noqa: BLE001 - never break a print over the opening balance
             return None
-        total = _ZERO
+        debit = credit = _ZERO
         for raw in raw_rows or []:
-            total += self._money(raw.get("debit")) - self._money(raw.get("credit"))
-        return total
+            debit += self._money(raw.get("debit"))
+            credit += self._money(raw.get("credit"))
+        return {"debit": debit, "credit": credit}
 
     def customer_tax_identity(self, customer_id: Any) -> dict[str, Any] | None:
         """The selected customer's tax identity, or ``None`` for «الكل»."""
@@ -256,7 +270,11 @@ class CustomerStatementReportService:
         source_type = raw.get("source_type")
         invoice_number = raw.get("sales_invoice_number") or ""
         if source_type == "sales_invoice":
-            if self._is_cash(raw.get("payment_type")):
+            payment_type = str(raw.get("payment_type") or "").strip().lower()
+            if self._is_cash(payment_type):
+                if payment_type != PAYMENT_CASH:   # «فاتورة مبيعات نقدية (تحويل) رقم …»
+                    label = PAYMENT_LABELS_AR.get(payment_type, payment_type)
+                    return f"فاتورة مبيعات نقدية ({label}) رقم {invoice_number}"
                 return f"فاتورة مبيعات نقدية رقم {invoice_number}"
             return f"فاتورة مبيعات آجلة رقم {invoice_number}"
         if source_type == "cash_invoice_payment":
@@ -289,7 +307,8 @@ class CustomerStatementReportService:
 
     @staticmethod
     def _is_cash(payment_type: Any) -> bool:
-        return str(payment_type or "").strip().lower() == PAYMENT_CASH
+        """Paid on the invoice — نقدي, تحويل, شيك or نقاط بيع (anything but آجل)."""
+        return is_paid_payment(payment_type)
 
     # --- money / formatting -------------------------------------------------
     @staticmethod

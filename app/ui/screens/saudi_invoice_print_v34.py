@@ -43,6 +43,7 @@ import html
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import is_paid_payment
 from app.ui.screens.invoice_pagination import paginate, row_height, sheet_style, text_em
 from app.ui.screens.saudi_invoice_print import (
     _STAMP_FILTER,
@@ -150,6 +151,11 @@ def _date(value: Any) -> str:
 def _is_cash(data: dict[str, Any]) -> bool:
     label = str(data.get("payment_label") or data.get("payment_type") or "").lower()
     return "نقد" in label or "cash" in label
+
+
+def _is_paid(data: dict[str, Any]) -> bool:
+    """Paid on the invoice: نقدي, تحويل, شيك or نقاط بيع — anything but آجل."""
+    return is_paid_payment(data.get("payment_label") or data.get("payment_type"))
 
 
 def _payment(data: dict[str, Any]) -> str:
@@ -292,7 +298,7 @@ def _totals_rows(data: dict[str, Any]) -> list[tuple[str, str, float, float]]:
     """(caption, amount, box top offset, box height) — offsets from the band top."""
     totals = data.get("totals") or {}
     total = _dec(totals.get("total"))
-    paid = total if _is_cash(data) else Decimal("0")
+    paid = total if _is_paid(data) else Decimal("0")
     rows = [("إجمالى الفاتورة", _num(totals.get("subtotal", totals.get("taxable", 0))), 22.8)]
     if _dec(totals.get("discount")):
         rows.append(("الخصم", _num(totals.get("discount")), 18.0))

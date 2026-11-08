@@ -44,6 +44,7 @@ import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import is_paid_payment
 from app.ui.screens.invoice_pagination import paginate, sheet_style
 from app.ui.screens.saudi_invoice_print import (
     _STAMP_FILTER,
@@ -272,6 +273,11 @@ def _payment(data: dict[str, Any]) -> str:
 
 def _is_cash(data: dict[str, Any]) -> bool:
     return _payment(data) == "نقد"
+
+
+def _is_paid(data: dict[str, Any]) -> bool:
+    """Paid on the invoice: نقدي, تحويل, شيك or نقاط بيع — anything but آجل."""
+    return is_paid_payment(data.get("payment_label") or data.get("payment_type"))
 
 
 def _words(total: Any) -> str:
@@ -621,7 +627,7 @@ def _totals_html(data: dict[str, Any], lines: list[dict[str, Any]]) -> str:
         ("مبلغ الخصم", _general(totals.get("discount", 0))),
         ("القيمة المضافة", _general(totals.get("vat", 0))),
         ("صافي الفاتورة", _general(total)),
-        ("المبلغ المدفوع", _general(total if _is_cash(data) else 0)),
+        ("المبلغ المدفوع", _general(total if (_is_cash(data) or _is_paid(data)) else 0)),
     )
     out = []
     for (top, bottom), base, (caption, value) in zip(_TOT_BOXES, _TOT_BASES, rows):

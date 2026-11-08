@@ -56,8 +56,8 @@ from app.models.sales_invoice import (
     MAX_PRODUCT_NAME_LEN,
     MAX_ITEM_DESCRIPTION_LEN,
     KARAT_OPTIONS,
-    PAYMENT_CASH,
-    PAYMENT_CREDIT,
+    PAYMENT_LABELS_AR,
+    PAYMENT_TYPES,
     STATUS_APPROVED,
     STATUS_DRAFT,
     STATUS_LABELS_AR,
@@ -663,8 +663,9 @@ class SaudiSalesInvoicePage(QWidget):
 
         self.payment_combo = QComboBox()
         self.payment_combo.setLayoutDirection(Qt.RightToLeft)
-        self.payment_combo.addItem("نقدي", PAYMENT_CASH)
-        self.payment_combo.addItem("آجل", PAYMENT_CREDIT)
+        # نقدي / آجل / تحويل / شيك / نقاط بيع (user order, 2026-11-08).
+        for code in PAYMENT_TYPES:
+            self.payment_combo.addItem(PAYMENT_LABELS_AR[code], code)
         self.payment_combo.currentIndexChanged.connect(self._mark_dirty)
 
         self.customer_vat_input = QLineEdit()
@@ -2791,6 +2792,8 @@ class SaudiSalesInvoicePage(QWidget):
         from app.ui.screens.saudi_invoice_print_v42 import build_invoice_html_v42
         # «البساتين» (v43) — نسخة من PDF فاتورة «المتكامل» لـ«مؤسسه بيت البساتين للتجارة» (2026-11-08).
         from app.ui.screens.saudi_invoice_print_v43 import build_invoice_html_v43
+        # «فاكهة الصيف» (v44) — نسخة من PDF فاتورة Odoo لـ«شركة فاكهة الصيف للتجارة» (2026-11-08).
+        from app.ui.screens.saudi_invoice_print_v44 import build_invoice_html_v44
         # النماذج التاسع/العاشر/الحادي عشر = أول ثلاثة تصاميم من «مرحلة أولى» بنفس
         # الشكل، لكن بـ QR المرحلة الثانية الموقّع (٩ تاجات) عند الطباعة من هنا.
         from app.ui.screens.saudi_invoice_print_phase1 import (
@@ -2839,6 +2842,7 @@ class SaudiSalesInvoicePage(QWidget):
             "متكاملة جديد",       # v41، بـ QR المرحلة الثانية الموقّع (2026-11-03)
             "الجهني",             # v42، بـ QR المرحلة الثانية الموقّع (2026-11-04)
             "البساتين",           # v43، بـ QR المرحلة الثانية الموقّع (2026-11-08)
+            "فاكهة الصيف",        # v44، بـ QR المرحلة الثانية الموقّع (2026-11-08)
         )
         choice = choose_invoice_template(parent or self, action_label, options, orientation="vertical")
         if choice is None:
@@ -2886,6 +2890,7 @@ class SaudiSalesInvoicePage(QWidget):
             39: build_invoice_html_v41,       # «متكاملة جديد»
             40: build_invoice_html_v42,       # «الجهني»
             41: build_invoice_html_v43,       # «البساتين»
+            42: build_invoice_html_v44,       # «فاكهة الصيف»
         }.get(choice, build_invoice_html)
 
     def print_menu_actions(self) -> "tuple[tuple[str, str, str, Callable[[], None]], ...]":

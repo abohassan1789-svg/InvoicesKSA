@@ -12,14 +12,16 @@ import logging
 from typing import Any
 
 from app.database.db import Database
+from app.models.sales_invoice import PAID_PAYMENT_TYPES, PAYMENT_CREDIT
 
 logger = logging.getLogger(__name__)
 
 UNSPECIFIED_LABEL = "غير محدد"
 
-# sales_invoices.payment_type values (mirrors app/models/sales_invoice.py).
-PAYMENT_CASH = "cash"
-PAYMENT_CREDIT = "credit"
+# «cash_sales» is every invoice paid on issue — نقدي, تحويل, شيك, نقاط بيع
+# (user 2026-11-08: they count exactly like cash) — and «credit_sales» the آجل ones.
+CASH_PAYMENT_CODES = list(PAID_PAYMENT_TYPES)
+CREDIT_PAYMENT_CODES = [PAYMENT_CREDIT]
 
 
 class DashboardService:
@@ -40,8 +42,8 @@ class DashboardService:
         return {
             "customers": self._count_table("customers"),
             "products": self._count_table("products"),
-            "cash_sales": self._sum_sales(PAYMENT_CASH),
-            "credit_sales": self._sum_sales(PAYMENT_CREDIT),
+            "cash_sales": self._sum_sales(CASH_PAYMENT_CODES),
+            "credit_sales": self._sum_sales(CREDIT_PAYMENT_CODES),
             "receipt_vouchers": self._sum_scalar(
                 "SELECT COALESCE(SUM(amount), 0) AS s FROM receipt_vouchers"
             ),
@@ -55,11 +57,11 @@ class DashboardService:
             logger.exception("Failed to count rows in table %s", table)
             return 0
 
-    def _sum_sales(self, payment_type: str) -> float:
+    def _sum_sales(self, payment_types: list[str]) -> float:
         return self._sum_scalar(
             "SELECT COALESCE(SUM(total_including_vat), 0) AS s "
-            "FROM sales_invoices WHERE lower(payment_type) = %s",
-            [payment_type],
+            "FROM sales_invoices WHERE lower(payment_type) = ANY(%s)",
+            [payment_types],
         )
 
     def _sum_scalar(self, sql: str, params: list[Any] | None = None) -> float:

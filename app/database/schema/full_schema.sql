@@ -764,7 +764,7 @@ CREATE TABLE IF NOT EXISTS public.sales_invoices (
     row_version integer DEFAULT 1 NOT NULL,
     CONSTRAINT ck_sales_invoices_document_status_valid CHECK (((document_status)::text = ANY ((ARRAY['draft'::character varying, 'approved'::character varying])::text[]))),
     CONSTRAINT ck_sales_invoices_invoice_number_not_blank CHECK ((char_length(btrim((invoice_number)::text)) > 0)),
-    CONSTRAINT ck_sales_invoices_payment_type_valid CHECK (((payment_type)::text = ANY ((ARRAY['cash'::character varying, 'credit'::character varying])::text[]))),
+    CONSTRAINT ck_sales_invoices_payment_type_valid CHECK (((payment_type)::text = ANY ((ARRAY['cash'::character varying, 'credit'::character varying, 'bank_transfer'::character varying, 'cheque'::character varying, 'pos'::character varying])::text[]))),
     CONSTRAINT ck_sales_invoices_subtotal_before_vat_nonnegative CHECK ((subtotal_before_vat >= (0)::numeric)),
     CONSTRAINT ck_sales_invoices_invoice_discount_rate_range CHECK ((invoice_discount_rate >= (0)::numeric) AND (invoice_discount_rate <= (100)::numeric)),
     CONSTRAINT ck_sales_invoices_invoice_discount_amount_nonnegative CHECK ((invoice_discount_amount >= (0)::numeric)),
@@ -1755,5 +1755,20 @@ DO $$ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_supply_contracts_updated_by' AND conrelid = 'public.supply_contracts'::regclass) THEN
     ALTER TABLE ONLY public.supply_contracts ADD CONSTRAINT fk_supply_contracts_updated_by FOREIGN KEY (updated_by) REFERENCES public.app_users(id) ON UPDATE CASCADE ON DELETE SET NULL;
+  END IF;
+END $$;
+
+-- Sales-invoice payment types widened 2026-11-08: نقدي / آجل / تحويل / شيك /
+-- نقاط بيع. An existing database still has the cash/credit-only CHECK (CREATE
+-- TABLE IF NOT EXISTS never touches it), so replace it once — only while it
+-- lacks 'pos'. Every stored row is cash/credit, so the new CHECK always holds.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                 WHERE conname = 'ck_sales_invoices_payment_type_valid'
+                   AND conrelid = 'public.sales_invoices'::regclass
+                   AND pg_get_constraintdef(oid) LIKE '%''pos''%') THEN
+    ALTER TABLE public.sales_invoices DROP CONSTRAINT IF EXISTS ck_sales_invoices_payment_type_valid;
+    ALTER TABLE public.sales_invoices ADD CONSTRAINT ck_sales_invoices_payment_type_valid
+      CHECK (payment_type IN ('cash', 'credit', 'bank_transfer', 'cheque', 'pos'));
   END IF;
 END $$;

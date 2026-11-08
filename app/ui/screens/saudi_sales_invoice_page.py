@@ -2787,6 +2787,8 @@ class SaudiSalesInvoicePage(QWidget):
         from app.ui.screens.saudi_invoice_print_v40 import build_invoice_html_v40
         # «متكاملة جديد» (v41) — نسخة من PDF فاتورة Odoo لـ«Oil Integrated Industrial Company» (2026-11-03).
         from app.ui.screens.saudi_invoice_print_v41 import build_invoice_html_v41
+        # «الجهني» (v42) — نسخة من PDF فاتورة ActiveReports لـ«شركة المحرك المتميز» (2026-11-04).
+        from app.ui.screens.saudi_invoice_print_v42 import build_invoice_html_v42
         # النماذج التاسع/العاشر/الحادي عشر = أول ثلاثة تصاميم من «مرحلة أولى» بنفس
         # الشكل، لكن بـ QR المرحلة الثانية الموقّع (٩ تاجات) عند الطباعة من هنا.
         from app.ui.screens.saudi_invoice_print_phase1 import (
@@ -2833,6 +2835,7 @@ class SaudiSalesInvoicePage(QWidget):
             "اقاسيم",             # v11، أُعيد إظهاره (2026-10-29)
             "نموذج الذهب",        # v40، بـ QR المرحلة الثانية الموقّع (2026-10-30)
             "متكاملة جديد",       # v41، بـ QR المرحلة الثانية الموقّع (2026-11-03)
+            "الجهني",             # v42، بـ QR المرحلة الثانية الموقّع (2026-11-04)
         )
         choice = choose_invoice_template(parent or self, action_label, options, orientation="vertical")
         if choice is None:
@@ -2878,6 +2881,7 @@ class SaudiSalesInvoicePage(QWidget):
             37: build_invoice_html_v11,       # «اقاسيم»
             38: build_invoice_html_v40,       # «نموذج الذهب»
             39: build_invoice_html_v41,       # «متكاملة جديد»
+            40: build_invoice_html_v42,       # «الجهني»
         }.get(choice, build_invoice_html)
 
     def print_menu_actions(self) -> "tuple[tuple[str, str, str, Callable[[], None]], ...]":

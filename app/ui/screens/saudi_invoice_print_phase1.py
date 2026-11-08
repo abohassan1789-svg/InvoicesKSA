@@ -92,6 +92,7 @@ from app.ui.screens.saudi_invoice_print_v39 import build_invoice_html_v39
 from app.ui.screens.saudi_invoice_print_v40 import build_invoice_html_v40
 from app.ui.screens.saudi_invoice_print_v41 import build_invoice_html_v41
 from app.ui.screens.saudi_invoice_print_v42 import build_invoice_html_v42
+from app.ui.screens.saudi_invoice_print_v43 import build_invoice_html_v43
 
 # Warm-amber identity (النموذج السادس).
 _BROWN = "#7c2d12"
@@ -1802,6 +1803,12 @@ def build_phase1_invoice_jehani(data: dict[str, Any]) -> str:
     return build_invoice_html_v42({**data, "qr_payload": _phase1_qr_payload(data)})
 
 
+def build_phase1_invoice_basateen(data: dict[str, Any]) -> str:
+    """«البساتين» — the replica of the user's «المتكامل» invoice of «مؤسسه بيت
+    البساتين للتجارة» (:func:`build_invoice_html_v43`) with the Phase-1 tags 1–5 QR."""
+    return build_invoice_html_v43({**data, "qr_payload": _phase1_qr_payload(data)})
+
+
 # ----------------------------------------------------------------------
 # Phase-2 native layouts (النموذج الأول → الثامن) reused inside «مرحلة أولى»
 # ----------------------------------------------------------------------
@@ -1948,6 +1955,9 @@ PHASE1_TEMPLATE_OPTIONS: tuple[str, ...] = (
     # «الجهني» (v42) — نسخة من PDF فاتورة ActiveReports لـ«شركة المحرك المتميز لتجارة
     # الجملة والتجزئة» (2026-11-04)؛ هنا بـ QR المرحلة الأولى (تاجات ١–٥).
     "الجهني",
+    # «البساتين» (v43) — نسخة من PDF فاتورة «المتكامل» لـ«مؤسسه بيت البساتين للتجارة»
+    # (2026-11-08)؛ لأي شركة؛ هنا بـ QR المرحلة الأولى (تاجات ١–٥).
+    "البساتين",
 )
 
 # 1-based template index -> its HTML builder (None = reserved / not built yet).
@@ -1997,6 +2007,7 @@ _PHASE1_BUILDERS: dict[int, Callable[[dict[str, Any]], str]] = {
     38: build_phase1_invoice_gold,         # v40 «نموذج الذهب», Phase-1 QR (added 2026-10-30)
     39: build_phase1_invoice_mutakamila_new,  # v41 «متكاملة جديد», Phase-1 QR (added 2026-11-03)
     40: build_phase1_invoice_jehani,          # v42 «الجهني», Phase-1 QR (added 2026-11-04)
+    41: build_phase1_invoice_basateen,        # v43 «البساتين», Phase-1 QR (added 2026-11-08)
 }
 
 

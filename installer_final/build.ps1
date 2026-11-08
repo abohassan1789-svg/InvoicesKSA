@@ -173,6 +173,8 @@ $templateModules = @(
     'saudi_invoice_print_v38.py', 'saudi_invoice_print_v39.py', 'saudi_invoice_print_v40.py',
     'saudi_invoice_print_v41.py', 'saudi_receipt_voucher_print_v13.py',
     'saudi_receipt_voucher_print_v14.py', 'saudi_receipt_voucher_print_v15.py',
+    # v4.18.0 (2026-11-08): «الجهني» (v42), «البساتين» (v43), «فاكهة الصيف» (v44).
+    'saudi_invoice_print_v42.py', 'saudi_invoice_print_v43.py', 'saudi_invoice_print_v44.py',
     'saudi_invoice_print_phase1.py', 'saudi_voucher_print_phase1.py',
     'saudi_receipt_voucher_print.py', 'saudi_receipt_voucher_print_v10.py',
     'saudi_receipt_voucher_print_v11.py', 'saudi_receipt_voucher_print_v12.py',
@@ -206,7 +208,10 @@ foreach ($a in @('atyaf_header.png', 'atyaf_footer.png', 'riyal_symbol.png', 'ma
                   # v4.17.0
                   'lalezar_arabic_400.woff2', 'readex_pro_arabic_wght.woff', 'gold_riyal_symbol.png',
                   'oiic_logo.png', 'lato_medium_latin.woff', 'lato_bold_latin.woff',
-                  'dejavu_sans_bold_arabic.woff')) {
+                  'dejavu_sans_bold_arabic.woff',
+                  # v4.18.0
+                  'amiri_arabic_700.woff2', 'almarai_arabic_400.woff2', 'almarai_arabic_700.woff2',
+                  'almarai_latin_400.woff2', 'almarai_latin_700.woff2')) {
     $checks["print asset: $a"] = (Test-Path (Join-Path $assetsDir $a))
 }
 foreach ($k in $checks.Keys) {

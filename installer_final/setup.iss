@@ -68,7 +68,14 @@
 ;     (v40), «متكاملة جديد» (v41); المتكاملة/الإسناد الماسي/اقاسيم re-shown.
 ;   - Receipt vouchers «سند النخبة» (v13), «سند الذهب» (v14), «سند المتكاملة» (v15);
 ;     no placeholder logo when a company has none. Bundled Lato/Readex/Lalezar fonts.
-#define MyAppVersion "4.17.0"
+; v4.18.0 (2026-11-08): returning client — ONE schema change, data-safe:
+;   - ck_sales_invoices_payment_type_valid widened to cash/credit/bank_transfer/cheque/pos
+;     (نقدي/آجل/تحويل/شيك/نقاط بيع); replaced once by a guarded DO block, no row touched.
+;     تحويل/شيك/نقاط بيع behave exactly like نقدي (statement, dashboards, ZATCA 42/20/48).
+;   - Invoice templates «الجهني» (v42), «البساتين» (v43, Amiri), «فاكهة الصيف» (v44, Almarai).
+;   - Customer statement 25 «فاكهة الصيف» (Odoo partner ledger, landscape).
+;   - Customer/product picker: «عرض المزيد (+200)».
+#define MyAppVersion "4.18.0"
 #define MyAppPublisher "PHASEINV2"
 #define MyAppExeName "PHASEINV2.exe"
 #define ConfigExeName "phaseinv2-config.exe"

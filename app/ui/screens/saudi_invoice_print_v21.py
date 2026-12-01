@@ -36,6 +36,7 @@ import html
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import headline_vat_rate
 from app.ui.screens.saudi_invoice_print import (
     QR_PRINT_PX,
     _STAMP_FILTER,
@@ -185,8 +186,7 @@ def build_invoice_html_v21(data: dict[str, Any]) -> str:
     paid = Decimal("0") if credit else -grand_total
     due = grand_total + paid
 
-    rates = {_dec(ln.get("vat_rate")).normalize() for ln in lines if ln.get("vat_rate") not in (None, "")}
-    vat_rate = f"{rates.pop():f}" if len(rates) == 1 else "15"
+    vat_rate = headline_vat_rate(lines)
 
     logo = company_logo_data_uri(seller)
     logo_html = (

@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.models.sales_invoice import headline_vat_rate
 from app.ui.common.saudi_invoice_style import si_icon, style_button
 from app.ui.screens.cashier_receipt_print import _px_to_mm, _thermal_layout
 from app.ui.screens.saudi_invoice_print import company_logo_data_uri
@@ -109,6 +110,7 @@ class _Ctx:
         self.discount = _m(totals.get("discount"))
         self.has_discount = _d(totals.get("discount")) > 0
         self.vat = _m(totals.get("vat"))
+        self.vat_rate = headline_vat_rate(self.lines)
         self.total = _m(totals.get("total"))
 
     def logo_html(self, height: str) -> str:
@@ -201,7 +203,7 @@ def build_simplified_invoice_html_1(data: dict[str, Any]) -> str:
 <div class="dbl"></div>
 <div class="kv"><span>قبل الضريبة</span><span class="ltr">{c.subtotal}</span></div>
 {discount}
-<div class="kv"><span>الضريبة 15%</span><span class="ltr">{c.vat}</span></div>
+<div class="kv"><span>الضريبة {c.vat_rate}%</span><span class="ltr">{c.vat}</span></div>
 <div class="g"><span>الإجمالي</span><span class="ltr">{c.total}</span></div>
 <div style="margin-top:3mm;">{c.qr_html("32mm")}</div>
 <div class="orn" style="margin-top:2mm;">شكراً لزيارتكم ✦</div>
@@ -257,7 +259,7 @@ def build_simplified_invoice_html_2(data: dict[str, Any]) -> str:
 <div class="sep"></div>
 <div class="row"><span>الإجمالي قبل الضريبة</span><span class="ltr">{c.subtotal}</span></div>
 {discount}
-<div class="row"><span>ضريبة القيمة المضافة 15%</span><span class="ltr">{c.vat}</span></div>
+<div class="row"><span>ضريبة القيمة المضافة {c.vat_rate}%</span><span class="ltr">{c.vat}</span></div>
 <div class="row g"><span>الإجمالي</span><span class="ltr">{c.total} ر.س</span></div>
 <div class="sep"></div>
 {c.qr_html("34mm")}
@@ -305,7 +307,7 @@ body { font-size:9.5px; line-height:1.35; }
   <div style="flex:1;">
     <div class="kv"><span>المجموع</span><span class="ltr">{c.subtotal}</span></div>
     {discount}
-    <div class="kv"><span>ضريبة 15%</span><span class="ltr">{c.vat}</span></div>
+    <div class="kv"><span>ضريبة {c.vat_rate}%</span><span class="ltr">{c.vat}</span></div>
     <div class="kv g"><span>الإجمالي</span><span class="ltr">{c.total}</span></div>
   </div>
 </div>

@@ -34,6 +34,7 @@ import html
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import headline_vat_rate
 from app.ui.screens.saudi_invoice_print import (
     QR_PRINT_PX,
     _STAMP_FILTER,
@@ -102,8 +103,7 @@ def fmt_time(issued: Any) -> str:
 
 def vat_rate_label(lines: list[dict[str, Any]]) -> str:
     """«15%» — the one VAT rate on the invoice (falls back to 15)."""
-    rates = {dec(ln.get("vat_rate")).normalize() for ln in lines if ln.get("vat_rate") not in (None, "")}
-    rate = f"{rates.pop():f}" if len(rates) == 1 else "15"
+    rate = headline_vat_rate(lines)
     return f"{rate}%"
 
 

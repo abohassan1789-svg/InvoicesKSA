@@ -33,6 +33,7 @@ import html
 from decimal import Decimal
 from typing import Any
 
+from app.models.sales_invoice import headline_vat_rate
 from app.ui.screens.saudi_invoice_print import (
     _asset_data_uri,
     _money,
@@ -278,7 +279,7 @@ def build_invoice_html_v12(data: dict[str, Any]) -> str:
     taxable = _dec(totals.get("taxable", subtotal - discount))
     vat_total = _dec(totals.get("vat"))
     grand_total = _dec(totals.get("total"))
-    rate = _rate_disp(lines[0].get("vat_rate")) if lines else "15%"
+    rate = f"{headline_vat_rate(lines)}%"
 
     show_unit = bool(data.get("show_unit", True))
     show_desc = bool(data.get("show_description"))

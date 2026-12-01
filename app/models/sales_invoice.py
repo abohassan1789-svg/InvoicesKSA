@@ -94,6 +94,37 @@ CURRENCY_CODE = "SAR"
 
 DEFAULT_VAT_RATE = Decimal("15.00")   # standard KSA VAT rate, %
 DEFAULT_VAT_CATEGORY = "S"            # ZATCA "Standard rate" tax category
+EXEMPT_VAT_CATEGORY = "E"             # ZATCA "Exempt from tax" (a line at 0%)
+MAX_VAT_RATE = Decimal("100.00")      # a per-line VAT rate is 0–100 %
+
+
+def vat_category_for_rate(rate: Decimal) -> str:
+    """ZATCA tax category of a line: «E» (exempt) at 0%, «S» (standard) otherwise.
+
+    The rate is editable per line (user, 2026-12-01: exempt items at 0%), so the
+    category follows it instead of being pinned to «S».
+    """
+    return EXEMPT_VAT_CATEGORY if Decimal(str(rate)) == 0 else DEFAULT_VAT_CATEGORY
+
+
+def headline_vat_rate(lines) -> str:
+    """The one VAT rate a print shows on its «ضريبة القيمة المضافة x%» total row.
+
+    One rate on the invoice → that rate; several (e.g. 15% items with exempt 0%
+    items) → the highest, i.e. the rate the VAT total was actually charged at;
+    none → the default 15. Formatted plainly («15», «0», «5.5»).
+    """
+    rates = set()
+    for ln in lines or []:
+        raw = ln.get("vat_rate") if isinstance(ln, dict) else None
+        if raw in (None, ""):
+            continue
+        try:
+            rates.add(Decimal(str(raw)))
+        except Exception:  # noqa: BLE001 — a malformed rate is just ignored
+            continue
+    rate = max(rates) if rates else DEFAULT_VAT_RATE
+    return f"{rate.normalize():f}"
 DEFAULT_UNIT_CODE = "PCE"            # UN/ECE Rec 20 code for "piece"
 
 # --- numeric precision (must not exceed the physical column definitions) -----

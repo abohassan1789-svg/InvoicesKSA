@@ -27,6 +27,8 @@ import html
 from decimal import Decimal
 from typing import Any
 
+from app.models.sales_invoice import headline_vat_rate
+
 # Reuse the shared asset/number/QR/amount-in-words helpers from النموذج الأول so
 # both templates stay perfectly consistent and there is a single source of truth.
 from app.ui.screens.saudi_invoice_print import (
@@ -97,20 +99,9 @@ def _unit_label(code: Any) -> str:
 
 def _vat_rate_display(subtotal: Any, vat_total: Any, lines: list[dict[str, Any]]) -> str:
     """Best-effort single VAT-rate label for the totals block (e.g. ``15``)."""
-    # Prefer an explicit per-line rate when the invoice is single-rate.
-    rates = {str(ln.get("vat_rate")) for ln in lines if ln.get("vat_rate") not in (None, "")}
-    if len(rates) == 1:
-        try:
-            return f"{Decimal(next(iter(rates))):g}"
-        except Exception:  # noqa: BLE001
-            pass
-    try:
-        base = Decimal(str(subtotal))
-        if base > 0:
-            return f"{(Decimal(str(vat_total)) / base * 100).quantize(Decimal('1')):g}"
-    except Exception:  # noqa: BLE001
-        pass
-    return "15"
+    # Mixed rates (e.g. 15% items + exempt 0% items) print the charged rate,
+    # never an averaged one like «7%».
+    return headline_vat_rate(lines)
 
 
 def _item_rows_v2(lines: list[dict[str, Any]], show_unit: bool = True, show_desc: bool = False) -> str:

@@ -83,7 +83,12 @@
 ;     The full build ships none; build.ps1 -HiddenTemplates <file> -SetupName <name>
 ;     builds a limited installer that ships one. [InstallDelete] below removes any old
 ;     copy first, so a full install over a limited one shows every template again.
-#define MyAppVersion "4.19.0"
+;   v4.19.0 shipped only as the LIMITED PHASEINV2_Setup_21.exe (2026-11-16).
+; v4.20.0 (2026-12-01): UI/print-only, NO schema change (full_schema.sql identical to v4.18.0).
+;   - Per-line editable VAT rate (0% for exempt items) — GitHub PR #20.
+;   - hidden_templates.txt accepts «@first N»: every picker shows only its first N
+;     templates. Limited build PHASEINV2_Setup_20.exe = profiles\hidden_templates_20.txt.
+#define MyAppVersion "4.20.0"
 #define MyAppPublisher "PHASEINV2"
 #define MyAppExeName "PHASEINV2.exe"
 #define ConfigExeName "phaseinv2-config.exe"

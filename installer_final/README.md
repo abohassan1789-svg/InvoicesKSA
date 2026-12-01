@@ -75,13 +75,23 @@ powershell -ExecutionPolicy Bypass -File "D:\PHASEINV2\InvoicesKSA_publish\insta
 (سطر لكل اسم نموذج زي ما هو مكتوب في القايمة).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "D:\PHASEINV2\InvoicesKSA_publish\installer_finaluild.ps1" -HiddenTemplates "D:\PHASEINV2\InvoicesKSA_publish\installer_final\profiles\hidden_templates_21.txt" -SetupName PHASEINV2_Setup_21
+powershell -ExecutionPolicy Bypass -File "D:\PHASEINV2\InvoicesKSA_publish\installer_final\build.ps1" -HiddenTemplates "D:\PHASEINV2\InvoicesKSA_publish\installer_final\profiles\hidden_templates_21.txt" -SetupName PHASEINV2_Setup_21
 ```
 
 الناتج `D:\PHASEINV2\dist\PHASEINV2_Setup_21.exe` (مش بيمسح `PHASEINV2_Setup.exe` الكامل).
 `profiles/hidden_templates_21.txt`: فواتير (مرحلة أولى/تانية/عرض سعر) من الأول للعشرين + الثاني
 والعشرون بس، وسند الذهب/سند المتكاملة وكشف حساب فاكهة الصيف مخفيين. تثبيت النسخة الكاملة
 فوقها بيمسح الملف (`[InstallDelete]`) فترجع كل النماذج.
+
+**أول N نموذج بس (من v4.20.0):** سطر `@first N` في الملف بيخلّي **كل** قايمة نماذج
+(فواتير مرحلة أولى/تانية/عرض سعر/تصدير PDF، السندات بالقايمتين، كشف الحساب) تعرض أول N
+نموذج بترتيبها هي. ينفع يتجمع مع أسماء مخفية. `profiles/hidden_templates_20.txt` = `@first 20`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\PHASEINV2\InvoicesKSA_publish\installer_final\build.ps1" -HiddenTemplates "D:\PHASEINV2\InvoicesKSA_publish\installer_final\profiles\hidden_templates_20.txt" -SetupName PHASEINV2_Setup_20
+```
+
+الناتج `D:\PHASEINV2\dist\PHASEINV2_Setup_20.exe`.
 
 ## بيانات ومسارات وقت التشغيل
 

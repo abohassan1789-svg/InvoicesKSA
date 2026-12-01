@@ -125,3 +125,64 @@ def test_limited_voucher_and_statement_pickers(monkeypatch, limited):
 
 def test_cancel_returns_none(monkeypatch, limited):
     assert tv.choose_visible_template(lambda *a, **k: None, None, "x", PHASE1_TEMPLATE_OPTIONS) is None
+
+
+# --- «@first N» profile (user request 2026-12-01): only the first 20 of EVERY picker ---
+
+PROFILE_20 = PROFILE.with_name("hidden_templates_20.txt")
+
+
+@pytest.fixture()
+def limited20(monkeypatch):
+    monkeypatch.setenv(tv.HIDDEN_TEMPLATES_ENV, str(PROFILE_20))
+    tv.hidden_template_labels.cache_clear()
+    yield
+    tv.hidden_template_labels.cache_clear()
+
+
+def test_parse_first_limit():
+    assert tv.parse_first_limit("# c\n@first 20\nغيوم\n") == 20
+    assert tv.parse_first_limit("غيوم\n") is None
+    assert tv.parse_hidden_templates("@first 20\nغيوم\n") == {"غيوم"}
+    for bad in ("@first", "@first x", "@first 0", "@first 2 3"):
+        with pytest.raises(ValueError):
+            tv.parse_first_limit(bad)
+
+
+def test_profile_20_is_first_20_only():
+    text = PROFILE_20.read_text(encoding="utf-8")
+    assert tv.parse_first_limit(text) == 20
+    assert tv.parse_hidden_templates(text) == frozenset()
+
+
+def test_first20_invoice_pickers(page, monkeypatch, limited20):
+    seen = _capture(monkeypatch, "app.ui.screens.saudi_invoice_print.choose_invoice_template")
+    page._choose_invoice_builder("x")  # Phase-2 + «عرض سعر»
+    assert seen["options"] == tuple(PHASE1_TEMPLATE_OPTIONS[:20])
+    assert seen["options"][-1] == "النموذج العشرون"
+    monkeypatch.setattr(page.service, "load", lambda _id: {"header": {}, "lines": []})
+    seen = _capture(monkeypatch, "app.ui.screens.saudi_invoice_print.choose_invoice_template")
+    page.export_saved_invoice_phase1(1)  # Phase-1 PDF export
+    assert seen["options"] == tuple(PHASE1_TEMPLATE_OPTIONS[:20])
+    _capture(monkeypatch, "app.ui.screens.saudi_invoice_print.choose_invoice_template", lambda o: 20)
+    assert page._choose_invoice_builder("x") is build_invoice_html_v27
+
+
+def test_first20_voucher_and_statement_pickers(monkeypatch, limited20):
+    seen = _capture(monkeypatch, "app.ui.screens.saudi_invoice_print.choose_invoice_template")
+    choose_voucher_builder(None)
+    assert seen["options"] == tuple(VOUCHER_TEMPLATE_OPTIONS[:20])
+    assert tv.visible_positions(PHASE1_VOUCHER_TEMPLATE_OPTIONS) == list(range(1, 21))
+    seen = _capture(monkeypatch, "app.ui.screens.customer_statement_print.choose_invoice_template")
+    csp.choose_statement_builder(None, "x")
+    assert seen["options"] == tuple(csp.STATEMENT_TEMPLATE_OPTIONS[:20])
+    assert tv.visible_positions(("أ", "ب", "ج")) == [1, 2, 3]  # simplified: shorter list untouched
+
+
+def test_bad_directive_in_install_file_never_crashes(tmp_path, monkeypatch):
+    f = tmp_path / "hidden_templates.txt"
+    f.write_text("@first many\nغيوم\n", encoding="utf-8")
+    monkeypatch.setenv(tv.HIDDEN_TEMPLATES_ENV, str(f))
+    tv.hidden_template_labels.cache_clear()
+    assert tv.first_template_limit() is None
+    assert tv.hidden_template_labels() == {"غيوم"}

@@ -143,8 +143,14 @@ if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed for phaseinv2-config.exe.' 
 $HiddenTarget = Join-Path $DistDir 'PHASEINV2\hidden_templates.txt'
 if ($HiddenTemplates) {
     Copy-Item -Force $HiddenTemplates $HiddenTarget
-    $hiddenCount = @(Get-Content -Encoding UTF8 $HiddenTarget | Where-Object { $_.Trim() -and -not $_.Trim().StartsWith('#') }).Count
-    Write-Ok "LIMITED build: $hiddenCount template labels hidden ($HiddenTemplates)"
+    $profileLines = @(Get-Content -Encoding UTF8 $HiddenTarget | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+    $hiddenCount  = @($profileLines | Where-Object { -not $_.StartsWith('@') }).Count
+    $firstLines   = @($profileLines | Where-Object { $_.StartsWith('@') })
+    foreach ($d in $firstLines) {
+        if ($d -notmatch '^@first\s+[1-9][0-9]*$') { throw "Bad directive in $HiddenTemplates : '$d' (expected '@first N')." }
+    }
+    $firstNote = if ($firstLines.Count) { "; every picker limited by '$($firstLines[-1])'" } else { '' }
+    Write-Ok "LIMITED build: $hiddenCount template labels hidden$firstNote ($HiddenTemplates)"
 } elseif (Test-Path $HiddenTarget) {
     Remove-Item -Force $HiddenTarget
 }

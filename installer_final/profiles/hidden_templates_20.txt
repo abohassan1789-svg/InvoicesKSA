@@ -1,0 +1,9 @@
+# PHASEINV2 limited installer (user request 2026-12-01): every template picker shows
+# ONLY its first 20 templates, in that picker's own order:
+#   - invoices (مرحلة أولى / مرحلة ثانية / عرض سعر / تصدير PDF): النموذج الأول → النموذج العشرون
+#   - receipt vouchers (both pickers): the first 20 of each list
+#   - customer statement (كشف الحساب): النموذج الأول → النموذج العشرون
+#   - simplified invoice: unchanged (it has only 3)
+# The program source keeps every template; only this install hides them.
+# Build:  installer_final\build.ps1 -HiddenTemplates installer_final\profiles\hidden_templates_20.txt -SetupName PHASEINV2_Setup_20
+@first 20

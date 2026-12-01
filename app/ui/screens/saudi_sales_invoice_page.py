@@ -2877,7 +2877,11 @@ class SaudiSalesInvoicePage(QWidget):
             "البساتين",           # v43، بـ QR المرحلة الثانية الموقّع (2026-11-08)
             "فاكهة الصيف",        # v44، بـ QR المرحلة الثانية الموقّع (2026-11-08)
         )
-        choice = choose_invoice_template(parent or self, action_label, options, orientation="vertical")
+        from app.ui.screens.template_visibility import choose_visible_template
+
+        choice = choose_visible_template(
+            choose_invoice_template, parent or self, action_label, options, orientation="vertical"
+        )
         if choice is None:
             return None
         return {
@@ -2934,7 +2938,84 @@ class SaudiSalesInvoicePage(QWidget):
             ("طباعة سند", "fa5s.receipt", "gray", self.on_print_voucher),
             ("مرحلة أولى", "fa5s.layer-group", "blue", self.on_phase_one),
             ("فاتورة مبسطة", "fa5s.cash-register", "green", self.on_simplified_invoice),
+            ("عرض سعر", "fa5s.file-signature", "blue", self.on_quotation),
         )
+
+    def on_quotation(self) -> None:
+        """«عرض سعر»: print the on-screen invoice as a price quotation.
+
+        A small window asks for «رقم العرض» (pre-filled with the open invoice's
+        number, editable) and offers معاينة / PDF. Each then shows the SAME
+        Phase-2 template picker, and the chosen layout prints through the
+        quotation layer (``saudi_quotation_print``): no QR, «عرض سعر / Quotation»
+        title, «رقم العرض / تاريخ العرض» labels, no ZATCA footer sentence.
+        Nothing is saved — a draft can be quoted too.
+        """
+        from PySide6.QtWidgets import QDialog
+
+        from app.ui.screens.saudi_invoice_print import (
+            SaudiInvoicePreviewDialog,
+            export_invoice_to_pdf,
+        )
+        from app.ui.screens.saudi_quotation_print import quotation_builder, quotation_data
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("عرض سعر")
+        dialog.setLayoutDirection(Qt.RightToLeft)
+        dialog.setModal(True)
+        dialog.setMinimumWidth(300)
+
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setSpacing(10)
+
+        heading = QLabel("عرض سعر — اختر الإجراء")
+        heading.setAlignment(Qt.AlignCenter)
+        heading.setStyleSheet("font-size:15px; font-weight:900; color:#111827;")
+        layout.addWidget(heading)
+
+        number_label = QLabel("رقم العرض")
+        number_label.setStyleSheet("font-size:12px; font-weight:700; color:#374151;")
+        layout.addWidget(number_label)
+        self.quotation_number_input = number_input = QLineEdit(
+            self.invoice_number_input.text().strip()
+        )
+        number_input.setObjectName("quotation_number_input")
+        number_input.setFixedHeight(32)
+        number_input.setPlaceholderText("رقم الفاتورة المفتوحة")
+        layout.addWidget(number_input)
+
+        def _data() -> dict[str, Any]:
+            return quotation_data(self._collect_preview_data(), number_input.text())
+
+        def _preview() -> None:
+            dialog.accept()
+            builder = self._choose_invoice_builder("عرض السعر — المعاينة")
+            if builder is None:
+                return
+            SaudiInvoicePreviewDialog(_data(), parent=self, html_builder=quotation_builder(builder)).exec()
+
+        def _pdf() -> None:
+            dialog.accept()
+            builder = self._choose_invoice_builder("عرض السعر — تصدير PDF")
+            if builder is None:
+                return
+            export_invoice_to_pdf(self, _data(), html_builder=quotation_builder(builder))
+
+        for text, icon_name, color, action in (
+            ("معاينة", "fa5s.eye", "gray", _preview),
+            ("تصدير PDF", "fa5s.file-pdf", "red", _pdf),
+        ):
+            button = QPushButton(text)
+            button.setFixedHeight(38)
+            button.setCursor(Qt.PointingHandCursor)
+            button.setIconSize(QSize(16, 16))
+            button.setIcon(si_icon(icon_name, color="#FFFFFF"))
+            button.setStyleSheet(button_qss(color))
+            button.clicked.connect(lambda _checked=False, act=action: act())
+            layout.addWidget(button)
+
+        dialog.exec()
 
     def on_print_menu(self) -> None:
         """Open the «طباعة» window: every print action as one button each.
@@ -3038,6 +3119,7 @@ class SaudiSalesInvoicePage(QWidget):
         from PySide6.QtWidgets import QDialog
 
         from app.ui.screens.saudi_invoice_print import choose_invoice_template
+        from app.ui.screens.template_visibility import choose_visible_template
         from app.ui.screens.saudi_invoice_print_phase1 import (
             PHASE1_TEMPLATE_OPTIONS,
             export_phase1_invoice_pdf,
@@ -3066,8 +3148,9 @@ class SaudiSalesInvoicePage(QWidget):
         ) -> None:
             # Close the picker first so the chooser/action windows take over cleanly.
             dialog.accept()
-            choice = choose_invoice_template(
-                self, action_label, PHASE1_TEMPLATE_OPTIONS, orientation="vertical"
+            choice = choose_visible_template(
+                choose_invoice_template, self, action_label, PHASE1_TEMPLATE_OPTIONS,
+                orientation="vertical",
             )
             if choice is None:
                 return
@@ -3112,6 +3195,7 @@ class SaudiSalesInvoicePage(QWidget):
         from PySide6.QtWidgets import QDialog
 
         from app.ui.screens.saudi_invoice_print import choose_invoice_template
+        from app.ui.screens.template_visibility import choose_visible_template
         from app.ui.screens.saudi_voucher_print_phase1 import (
             PHASE1_VOUCHER_TEMPLATE_OPTIONS,
             export_phase1_voucher_pdf,
@@ -3138,8 +3222,9 @@ class SaudiSalesInvoicePage(QWidget):
         def _run(action: "Callable[..., None]", action_label: str) -> None:
             # Close the picker first so the chooser/action windows take over cleanly.
             dialog.accept()
-            choice = choose_invoice_template(
-                self, action_label, PHASE1_VOUCHER_TEMPLATE_OPTIONS, orientation="vertical"
+            choice = choose_visible_template(
+                choose_invoice_template, self, action_label, PHASE1_VOUCHER_TEMPLATE_OPTIONS,
+                orientation="vertical",
             )
             if choice is None:
                 return
@@ -3180,6 +3265,7 @@ class SaudiSalesInvoicePage(QWidget):
         gathered fresh, so a draft prints unsaved.
         """
         from app.ui.screens.saudi_invoice_print import choose_invoice_template
+        from app.ui.screens.template_visibility import choose_visible_template
         from app.ui.screens.saudi_simplified_invoice_print import (
             SIMPLIFIED_PHASE_OPTIONS,
             SIMPLIFIED_TEMPLATE_OPTIONS,
@@ -3190,8 +3276,8 @@ class SaudiSalesInvoicePage(QWidget):
         phase = self._choose_simplified_phase(SIMPLIFIED_PHASE_OPTIONS)
         if phase is None:
             return
-        choice = choose_invoice_template(
-            self, f"الفاتورة المبسطة — {SIMPLIFIED_PHASE_OPTIONS[phase - 1]}",
+        choice = choose_visible_template(
+            choose_invoice_template, self, f"الفاتورة المبسطة — {SIMPLIFIED_PHASE_OPTIONS[phase - 1]}",
             SIMPLIFIED_TEMPLATE_OPTIONS, orientation="vertical",
         )
         builder = simplified_builder_for(choice) if choice is not None else None
@@ -3300,6 +3386,7 @@ class SaudiSalesInvoicePage(QWidget):
         invoice on screen is not disturbed.
         """
         from app.ui.screens.saudi_invoice_print import choose_invoice_template
+        from app.ui.screens.template_visibility import choose_visible_template
         from app.ui.screens.saudi_invoice_print_phase1 import (
             PHASE1_TEMPLATE_OPTIONS,
             export_phase1_invoice_pdf,
@@ -3311,8 +3398,9 @@ class SaudiSalesInvoicePage(QWidget):
         if not loaded:
             QMessageBox.warning(parent, "غير موجودة", "تعذّر تحميل الفاتورة.")
             return
-        choice = choose_invoice_template(
-            parent, "تصدير PDF — مرحلة أولى", PHASE1_TEMPLATE_OPTIONS, orientation="vertical"
+        choice = choose_visible_template(
+            choose_invoice_template, parent, "تصدير PDF — مرحلة أولى", PHASE1_TEMPLATE_OPTIONS,
+            orientation="vertical",
         )
         if choice is None:
             return

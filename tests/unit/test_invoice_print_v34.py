@@ -43,7 +43,8 @@ def _data(n: int = 1, **over) -> dict:
 def test_prints_the_live_invoice_like_the_source():
     html = build_invoice_html_v34(_data())
     for needle in (
-        "مجموعة شراكة المستقبل للتجارة", "الرياض - طريق الحاير", "0112647789", 'alt="logo"',
+        "مجموعة شراكة المستقبل للتجارة", "الرياض - طريق الحاير", 'س ت : <bdi dir="ltr">1010000000</bdi>',
+        'alt="logo"',
         "الفرع", "المركز الرئيسى", "فاتورة ضريبية", "التاريخ الميلادى", "03-01-2026",
         "اسم العميل", "مؤسسة الفتح داش لزينة السيارات", "عنوان العميل", "بطحا قريش",
         "الرقم الضريبى", "310221720700003", "رقم الفاتورة", "100201", "طريقة الدفع", ">نقدا<",
@@ -99,6 +100,19 @@ def test_qr_keeps_the_source_box():
     # The source's own 90.7 × 90.4pt code at (55.8, 34.1)pt, ×4/3 — not QR_PRINT_PX.
     html = build_invoice_html_v34(_data())
     assert 'alt="QR" style="position:absolute; left:74.4px; top:45.47px; width:120.93px; height:120.53px;' in html
+
+
+def test_seller_line_is_the_cr_not_a_fixed_phone():
+    html = build_invoice_html_v34(_data())
+    assert "0112647789" not in html and "هـاتف" not in html
+    data = _data()
+    data["seller"] = {**data["seller"], "cr": ""}
+    assert "س ت :" not in build_invoice_html_v34(data)   # no CR → no line
+
+
+def test_qr_can_be_left_out():
+    assert 'alt="QR"' in build_invoice_html_v34(_data())
+    assert 'alt="QR"' not in build_invoice_html_v34(_data(show_qr=False))
 
 
 def test_stamp_only_when_asked():

@@ -2715,8 +2715,10 @@ def choose_statement_builder(
     twenty-three since 2026-10-20, are too many for its default single row, so
     they go in its two-column grid.
     """
-    choice = choose_invoice_template(
-        parent, action_label, STATEMENT_TEMPLATE_OPTIONS, orientation="vertical"
+    from app.ui.screens.template_visibility import choose_visible_template
+
+    choice = choose_visible_template(
+        choose_invoice_template, parent, action_label, STATEMENT_TEMPLATE_OPTIONS, orientation="vertical"
     )
     if choice is None:
         return None

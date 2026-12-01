@@ -269,12 +269,26 @@ QR_IMG_RENDERING = (
 )
 
 
+# «عرض سعر» (quotation) printing: a quote carries NO QR. The quotation layer
+# (``saudi_quotation_print``) puts this sentinel in ``data["qr_payload"]``; every
+# template draws its QR through qr_data_uri / qr_vector_data_uri, which then hand
+# back QUOTATION_BLANK_QR_URI (a 1×1 transparent SVG) instead of a code or the
+# placeholder QR image. The quotation layer hides that image (and, per template,
+# its frame) with CSS keyed on this exact URI.
+QUOTATION_NO_QR = "\x00quotation-no-qr"
+QUOTATION_BLANK_QR_URI = "data:image/svg+xml;base64," + base64.b64encode(
+    b'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" data-quotation="no-qr"/>'
+).decode("ascii")
+
+
 def qr_data_uri(payload: str | None) -> str:
     """Render ``payload`` (the base64 TLV) as a real QR PNG ``data:`` URI.
 
     Falls back to the design's placeholder QR image when no payload is available
     or the ``qrcode`` dependency is missing.
     """
+    if payload == QUOTATION_NO_QR:
+        return QUOTATION_BLANK_QR_URI
     if payload:
         try:
             import qrcode  # local import: optional dependency
@@ -381,6 +395,8 @@ def qr_vector_data_uri(payload: str | None) -> str:
 
     Used by النموذج الأول. The other templates keep :func:`qr_data_uri`.
     """
+    if payload == QUOTATION_NO_QR:
+        return QUOTATION_BLANK_QR_URI
     if payload:
         markup = _qr_svg_markup(payload)
         if markup:
@@ -815,7 +831,13 @@ def _page_layout() -> QPageLayout:
 def _default_pdf_name(data: dict[str, Any]) -> str:
     number = str(data.get("invoice_number") or "").strip() or "invoice"
     safe = "".join(ch for ch in number if ch.isalnum() or ch in ("-", "_")) or "invoice"
-    return f"فاتورة_{safe}.pdf"
+    prefix = "عرض_سعر" if data.get("is_quotation") else "فاتورة"
+    return f"{prefix}_{safe}.pdf"
+
+
+def _doc_word(data: dict[str, Any]) -> str:
+    """«الفاتورة», or «عرض السعر» when printing a quotation — for window titles / messages."""
+    return "عرض السعر" if data.get("is_quotation") else "الفاتورة"
 
 
 # ======================================================================
@@ -965,7 +987,7 @@ class SaudiInvoicePreviewDialog(QDialog):
         super().__init__(parent)
         self._data = data
         self._html_builder = html_builder
-        self.setWindowTitle("معاينة الفاتورة")
+        self.setWindowTitle(f"معاينة {_doc_word(data)}")
         self.setLayoutDirection(Qt.RightToLeft)
         # Open large so a full page fits with as little shrink as possible; the
         # fit-zoom below then scales one whole sheet into the view so the entire
@@ -1045,7 +1067,7 @@ class SaudiInvoicePreviewDialog(QDialog):
 
     def _on_export(self) -> None:
         path, _ = QFileDialog.getSaveFileName(
-            self, "حفظ الفاتورة PDF", _default_pdf_name(self._data), "PDF (*.pdf)"
+            self, f"حفظ {_doc_word(self._data)} PDF", _default_pdf_name(self._data), "PDF (*.pdf)"
         )
         if not path:
             return
@@ -1058,7 +1080,7 @@ class SaudiInvoicePreviewDialog(QDialog):
             except (RuntimeError, TypeError):
                 pass
             if success:
-                QMessageBox.information(self, "تم", f"تم تصدير الفاتورة إلى:\n{file_path}")
+                QMessageBox.information(self, "تم", f"تم تصدير {_doc_word(self._data)} إلى:\n{file_path}")
             else:
                 QMessageBox.warning(self, "تعذّر التصدير", "حدث خطأ أثناء إنشاء ملف PDF.")
 
@@ -1157,14 +1179,14 @@ def export_invoice_to_pdf(
     dialog and the success / failure message box.
     """
     path, _ = QFileDialog.getSaveFileName(
-        parent, "حفظ الفاتورة PDF", _default_pdf_name(data), "PDF (*.pdf)"
+        parent, f"حفظ {_doc_word(data)} PDF", _default_pdf_name(data), "PDF (*.pdf)"
     )
     if not path:
         return
 
     def _on_done(success: bool, file_path: str) -> None:
         if success:
-            QMessageBox.information(parent, "تم", f"تم تصدير الفاتورة إلى:\n{file_path}")
+            QMessageBox.information(parent, "تم", f"تم تصدير {_doc_word(data)} إلى:\n{file_path}")
         else:
             QMessageBox.warning(parent, "تعذّر التصدير", "حدث خطأ أثناء إنشاء ملف PDF.")
 

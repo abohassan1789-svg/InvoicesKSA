@@ -1523,7 +1523,11 @@ def choose_voucher_builder(
         build_phase1_voucher_html_v4,
     )
 
-    choice = choose_invoice_template(parent, action_label, VOUCHER_TEMPLATE_OPTIONS, orientation="vertical")
+    from app.ui.screens.template_visibility import choose_visible_template
+
+    choice = choose_visible_template(
+        choose_invoice_template, parent, action_label, VOUCHER_TEMPLATE_OPTIONS, orientation="vertical"
+    )
     if choice is None:
         return None
     gallery = {16 + i: builder for i, (_label, builder) in enumerate(GALLERY_VOUCHER_TEMPLATES)}

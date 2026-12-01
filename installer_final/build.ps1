@@ -27,7 +27,13 @@
 [CmdletBinding()]
 param(
     [string]$InnoCompiler = '',
-    [string]$PythonExe = ''
+    [string]$PythonExe = '',
+    # v4.19.0: a LIMITED installer. -HiddenTemplates <file> ships that file as
+    # {app}\hidden_templates.txt (picker labels to hide, see
+    # app/ui/screens/template_visibility.py); -SetupName names the setup EXE so it
+    # never overwrites the full PHASEINV2_Setup.exe. Both empty = the normal full build.
+    [string]$HiddenTemplates = '',
+    [string]$SetupName = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,7 +53,14 @@ $IssPath      = Join-Path $InstallerDir 'setup.iss'
 $AppSpec      = Join-Path $InstallerDir 'app.spec'
 $ConfigSpec   = Join-Path $InstallerDir 'config.spec'
 $Constraints  = Join-Path $InstallerDir 'build-constraints.txt'
-$FinalName    = 'PHASEINV2_Setup.exe'
+if ($HiddenTemplates -and -not $SetupName) { throw 'A limited build (-HiddenTemplates) needs its own -SetupName.' }
+if ($SetupName -and -not $HiddenTemplates) { throw '-SetupName is only for a limited build (-HiddenTemplates).' }
+if ($HiddenTemplates) {
+    $HiddenTemplates = (Resolve-Path $HiddenTemplates).Path
+    if ($SetupName -eq 'PHASEINV2_Setup') { throw 'A limited build must not reuse the full installer name.' }
+}
+$SetupBase    = if ($SetupName) { $SetupName -replace '\.exe$', '' } else { 'PHASEINV2_Setup' }
+$FinalName    = "$SetupBase.exe"
 $FinalDistDir = Join-Path $RepoRoot 'dist'
 $FinalPath    = Join-Path $FinalDistDir $FinalName
 
@@ -125,6 +138,16 @@ if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed for PHASEINV2.exe.' }
 Write-Step 'Freezing phaseinv2-config.exe (console, onefile, from config.spec)'
 & $VenvPython -m PyInstaller --noconfirm --clean --distpath $DistDir --workpath $BuildDir $ConfigSpec
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed for phaseinv2-config.exe.' }
+
+# --- 4b) limited build: ship the hidden-templates list next to the app exe ---
+$HiddenTarget = Join-Path $DistDir 'PHASEINV2\hidden_templates.txt'
+if ($HiddenTemplates) {
+    Copy-Item -Force $HiddenTemplates $HiddenTarget
+    $hiddenCount = @(Get-Content -Encoding UTF8 $HiddenTarget | Where-Object { $_.Trim() -and -not $_.Trim().StartsWith('#') }).Count
+    Write-Ok "LIMITED build: $hiddenCount template labels hidden ($HiddenTemplates)"
+} elseif (Test-Path $HiddenTarget) {
+    Remove-Item -Force $HiddenTarget
+}
 
 # --- 5) validate frozen inputs ---------------------------------------------
 Write-Step 'Validating frozen outputs'
@@ -251,7 +274,7 @@ if ($missing.Count -gt 0) { throw "Build is missing required runtime components:
 
 # --- 6) compile the installer ----------------------------------------------
 Write-Step 'Compiling the Inno Setup installer'
-& $InnoCompiler $IssPath
+& $InnoCompiler "/F$SetupBase" $IssPath
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
 
 $CompiledExe = Join-Path $OutputDir $FinalName

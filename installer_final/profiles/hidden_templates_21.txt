@@ -1,0 +1,34 @@
+# PHASEINV2 limited installer (user request 2026-11-16): picker labels HIDDEN in this install.
+# Shown invoice templates (مرحلة أولى / مرحلة ثانية / عرض سعر): النموذج الأول → العشرون + الثاني والعشرون.
+# Build:  installer_final\build.ps1 -HiddenTemplates installer_final\profiles\hidden_templates_21.txt -SetupName PHASEINV2_Setup_21
+# One label per line, exactly as the picker shows it.
+
+# --- invoice templates (Phase-1, Phase-2 and «عرض سعر» pickers) ---
+نهلة الخليج
+موسم الفاكهة
+أفنان جيزان
+بنشر
+ثمار اليرموك
+شيم5
+غيوم
+شراكة المستقبل3
+جود اكسسوار
+جود اقمشة
+ركن نصر
+تموينات
+الفتج2
+المتكاملة
+الإسناد الماسي
+اقاسيم
+نموذج الذهب
+متكاملة جديد
+الجهني
+البساتين
+فاكهة الصيف
+
+# --- receipt vouchers (both voucher pickers): same brands as above ---
+سند الذهب
+سند المتكاملة
+
+# --- customer statement: same brand as above ---
+نموذج كشف حساب فاكهة الصيف

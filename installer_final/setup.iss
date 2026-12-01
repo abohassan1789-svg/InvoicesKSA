@@ -75,7 +75,15 @@
 ;   - Invoice templates «الجهني» (v42), «البساتين» (v43, Amiri), «فاكهة الصيف» (v44, Almarai).
 ;   - Customer statement 25 «فاكهة الصيف» (Odoo partner ledger, landscape).
 ;   - Customer/product picker: «عرض المزيد (+200)».
-#define MyAppVersion "4.18.0"
+;   - «عرض سعر» button in the طباعة window: any Phase-2 invoice template as a quotation
+;     (no QR, «عرض سعر / Quotation», «رقم/تاريخ العرض», no ZATCA footer sentence).
+; v4.19.0 (2026-11-16): UI/print-only, NO schema change.
+;   - «عرض سعر» (quotation) printing — see above.
+;   - Optional {app}\hidden_templates.txt hides listed templates from every picker.
+;     The full build ships none; build.ps1 -HiddenTemplates <file> -SetupName <name>
+;     builds a limited installer that ships one. [InstallDelete] below removes any old
+;     copy first, so a full install over a limited one shows every template again.
+#define MyAppVersion "4.19.0"
 #define MyAppPublisher "PHASEINV2"
 #define MyAppExeName "PHASEINV2.exe"
 #define ConfigExeName "phaseinv2-config.exe"
@@ -127,6 +135,11 @@ Source: "dist\PHASEINV2\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdir
 ; write profile). Shipped as a temporary file so it is not left in Program Files.
 Source: "dist\{#ConfigExeName}"; Flags: dontcopy
 ; NOTE: PostgreSQL is deliberately NOT bundled - installed manually beforehand.
+
+[InstallDelete]
+; Per-install template hiding (v4.19.0): start every install without it; a limited
+; build re-ships its own copy in [Files] (dist\PHASEINV2\hidden_templates.txt).
+Type: files; Name: "{app}\hidden_templates.txt"
 
 [Dirs]
 ; Machine-wide writable data (profile, logs, backups). Granted modify to standard

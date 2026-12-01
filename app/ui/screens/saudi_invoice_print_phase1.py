@@ -37,6 +37,7 @@ from app.services import saudi_zatca_generator as zatca_gen
 from app.ui.screens.saudi_invoice_print import (
     _ASSETS_DIR,
     QR_PRINT_PX_V1,
+    QUOTATION_NO_QR,
     SaudiInvoicePreviewDialog,
     _money,
     _qty,
@@ -198,7 +199,12 @@ def _phase1_qr_payload(data: dict[str, Any]) -> str | None:
     Fatoora app report «متوافق مع المرحلة الثانية». So this deliberately ignores
     any ``data["qr_payload"]`` (which the screen resolves as the full signed
     Phase-2 payload) and re-derives a clean tags 1–5 code from the invoice facts.
+
+    Exception: a «عرض سعر» (quotation) carries no QR at all — its sentinel is
+    passed straight through so the template draws the blank image.
     """
+    if data.get("qr_payload") == QUOTATION_NO_QR:
+        return QUOTATION_NO_QR
     seller = data.get("seller") or {}
     totals = data.get("totals") or {}
     issued = data.get("issue_datetime")

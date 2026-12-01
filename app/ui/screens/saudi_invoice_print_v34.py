@@ -9,8 +9,11 @@ The source's whole header frame (rounded box, seller name/address/phone, logo,
 QR) is a pasted picture; it is rebuilt here as HTML in the same place. What the
 program has no data for, and how it prints:
 
-* «هـاتف : 0112647789» — the seller has no phone field, so the line is the
-  source's own fixed text;
+* the source's third seller line «هـاتف : 0112647789» was a fixed phone; it now
+  prints the seller's own CR as «س ت : <CR>» (user 2026-11-14), and is left out
+  when the seller has no CR;
+* ``data["show_qr"] = False`` leaves the QR out of the header (user 2026-11-14,
+  for the old 2021 invoices); the default still prints it;
 * «الفرع» prints the source's fixed «المركز الرئيسى»; «فاتورة ضريبية» sits in the
   info grid's middle column, as the source;
 * «طريقة الدفع» prints «نقدا» for a cash invoice (the source's word), else the
@@ -81,7 +84,6 @@ _QR_BOX = (55.8, 34.1, 90.7, 90.4)              # left, top, width, height
 _FRAME_B = 129.75
 _SELLER_R = 564.0                               # right edge of the seller lines
 _LOGO = (272.2, 56.0, 57.6, 36.4)               # left, top, width, height
-_PHONE = "0112647789"
 
 _SIZE = 10.97                                   # every info / totals text
 _LINE = 1.117                                   # Arial's own ascent + descent, em
@@ -215,7 +217,7 @@ def _header_html(data: dict[str, Any]) -> str:
         f'width:{_p(_FRAME_R - _FRAME_L)}px; height:{_p(_FRAME_B - _FRAME_T)}px; '
         f'border:{_p(0.55)}px solid {_FRAME}; border-radius:{_p(4.4)}px;"></div>'
     ]
-    qr_uri = qr_vector_data_uri(data.get("qr_payload"))
+    qr_uri = qr_vector_data_uri(data.get("qr_payload")) if data.get("show_qr", True) is not False else None
     if qr_uri:
         left, top, width, height = _QR_BOX
         out.append(f'<img src="{qr_uri}" alt="QR" style="position:absolute; left:{_p(left)}px; '
@@ -230,7 +232,9 @@ def _header_html(data: dict[str, Any]) -> str:
     address = " - ".join(p.strip() for p in str(seller.get("address") or "").splitlines() if p.strip())
     out.append(_text(_SELLER_R, 59.1, 250, f"<bdi>{_esc(address)}</bdi>", size=_fit(address, 250, 9.6, 6.5),
                      weight=400))
-    out.append(_text(_SELLER_R, 80.3, 250, f'هـاتف : <bdi dir="ltr">{_PHONE}</bdi>', size=9.9, weight=400))
+    cr = str(seller.get("cr") or "").strip()
+    if cr:
+        out.append(_text(_SELLER_R, 80.3, 250, f'س ت : <bdi dir="ltr">{_esc(cr)}</bdi>', size=9.9, weight=400))
 
     # Info grid under the frame: right column, the middle title, left column.
     rows_r = (

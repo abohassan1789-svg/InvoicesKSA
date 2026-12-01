@@ -68,6 +68,21 @@ powershell -ExecutionPolicy Bypass -File "D:\PHASEINV2\InvoicesKSA_publish\insta
 والصلاحيات بشكل idempotent. كلمة مرور قاعدة البيانات لا تُكتب في أي سجل ولا على
 سطر أوامر.
 
+## نسخة تثبيت محدودة (نماذج مخفية) — من v4.19.0
+
+نفس البرنامج بالظبط، بس بعض نماذج الطباعة مش بتظهر في القوايم. الكود فيه كل النماذج،
+والإخفاء ملف نصي `hidden_templates.txt` بيتحط جنب `PHASEINV2.exe` في نسخة التثبيت دي بس
+(سطر لكل اسم نموذج زي ما هو مكتوب في القايمة).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "D:\PHASEINV2\InvoicesKSA_publish\installer_finaluild.ps1" -HiddenTemplates "D:\PHASEINV2\InvoicesKSA_publish\installer_final\profiles\hidden_templates_21.txt" -SetupName PHASEINV2_Setup_21
+```
+
+الناتج `D:\PHASEINV2\dist\PHASEINV2_Setup_21.exe` (مش بيمسح `PHASEINV2_Setup.exe` الكامل).
+`profiles/hidden_templates_21.txt`: فواتير (مرحلة أولى/تانية/عرض سعر) من الأول للعشرين + الثاني
+والعشرون بس، وسند الذهب/سند المتكاملة وكشف حساب فاكهة الصيف مخفيين. تثبيت النسخة الكاملة
+فوقها بيمسح الملف (`[InstallDelete]`) فترجع كل النماذج.
+
 ## بيانات ومسارات وقت التشغيل
 
 - ملف الاتصال المُشفَّر: `C:\ProgramData\PHASEINV2\connection.json`

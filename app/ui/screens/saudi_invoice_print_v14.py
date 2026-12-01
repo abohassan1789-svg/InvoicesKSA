@@ -35,6 +35,7 @@ import html
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import headline_vat_rate
 from app.ui.screens.saudi_invoice_print import (
     QR_PRINT_PX,
     _asset_data_uri,
@@ -164,7 +165,7 @@ def _info_row(cells: tuple[str, str, str, str, str, str], *, first: bool, last: 
     return "<tr>" + "".join(tds) + "</tr>"
 
 
-def _head_cells(show_desc: bool = False) -> str:
+def _head_cells(show_desc: bool = False, rate: str = "15") -> str:
     th = (
         f"background:{_HEAD_BG}; color:#ffffff; font-weight:700; font-size:11.6px; "
         f"border:1px solid {_BORDER}; text-align:center; vertical-align:middle; "
@@ -172,6 +173,8 @@ def _head_cells(show_desc: bool = False) -> str:
     )
     cells = []
     for en, ar, _w in (_ITEM_COLS_DESC if show_desc else _ITEM_COLS):
+        # «VAT15%» follows the invoice's rate (0% on an all-exempt invoice).
+        en = en.replace("VAT15%", f"VAT{rate}%")
         body = f"{en}<br>{ar}" if ar else en
         cells.append(f'<th style="{th}">{body}</th>')
     return "".join(cells)
@@ -265,8 +268,7 @@ def build_invoice_html_v14(data: dict[str, Any]) -> str:
     vat_total = totals.get("vat", 0)
     grand_total = totals.get("total", 0)
 
-    rates = {_dec(ln.get("vat_rate")).normalize() for ln in lines if ln.get("vat_rate") not in (None, "")}
-    rate = f"{rates.pop():f}" if len(rates) == 1 else "15"
+    rate = headline_vat_rate(lines)
     vat_label = f"VAT {rate}%"
 
     header = _asset_data_uri(_HEADER_ASSET)
@@ -362,7 +364,7 @@ def build_invoice_html_v14(data: dict[str, Any]) -> str:
     <!-- ===== ITEMS + CLOSING BLOCK (LTR like the source: No. on the left) ===== -->
     <table style="width:{_CONTENT_W}px; table-layout:fixed; direction:ltr;">
       <colgroup>{colgroup}</colgroup>
-      <thead><tr>{_head_cells(show_desc)}</tr></thead>
+      <thead><tr>{_head_cells(show_desc, rate)}</tr></thead>
       <tbody>{main_rows}</tbody>
       <tbody class="summary">
         {last_row}

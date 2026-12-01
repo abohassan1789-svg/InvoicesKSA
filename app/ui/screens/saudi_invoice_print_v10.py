@@ -26,6 +26,7 @@ import datetime
 import html
 from typing import Any
 
+from app.models.sales_invoice import headline_vat_rate
 from app.ui.screens.saudi_invoice_print import (
     _asset_data_uri,
     _money,
@@ -277,7 +278,7 @@ def build_invoice_html_v10(data: dict[str, Any]) -> str:
       <tbody class="summary">
         {last_item_row}
         {_totals_span_row("اجمالي السعر", _money(subtotal), span - 2)}
-        {_totals_span_row("الضريبة (E - VAT 15%)", _money(vat_total), span - 2)}
+        {_totals_span_row(f"الضريبة (E - VAT {headline_vat_rate(lines)}%)", _money(vat_total), span - 2)}
         {_totals_span_row("صافي الفاتورة", _money(grand_total), span - 2)}
         <tr><td colspan="{span}" style="border:1.4px solid {_B}; padding:5px 14px; font-size:14px; font-weight:800; text-align:right; direction:rtl;">{words}</td></tr>
         <tr><td colspan="{span}" style="border:none; padding:0;">

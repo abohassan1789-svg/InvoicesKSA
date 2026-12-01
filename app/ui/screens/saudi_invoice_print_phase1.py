@@ -32,6 +32,7 @@ from PySide6.QtCore import QTimer, QUrl
 from PySide6.QtGui import QPageSize
 from PySide6.QtWidgets import QMessageBox, QWidget
 
+from app.models.sales_invoice import headline_vat_rate
 from app.services import saudi_zatca_generator as zatca_gen
 from app.ui.screens.saudi_invoice_print import (
     _ASSETS_DIR,
@@ -611,19 +612,9 @@ _CAL_SVG = (
 
 def _single_vat_rate(lines: list[dict[str, Any]], totals: dict[str, Any]) -> str:
     """Best-effort single VAT-rate label (e.g. ``15``) for the header/totals."""
-    rates = {str(ln.get("vat_rate")) for ln in lines if ln.get("vat_rate") not in (None, "")}
-    if len(rates) == 1:
-        try:
-            return f"{Decimal(next(iter(rates))):g}"
-        except Exception:  # noqa: BLE001
-            pass
-    try:
-        base = Decimal(str(totals.get("subtotal", 0)))
-        if base > 0:
-            return f"{(Decimal(str(totals.get('vat', 0))) / base * 100).quantize(Decimal('1')):g}"
-    except Exception:  # noqa: BLE001
-        pass
-    return "15"
+    # Mixed rates (e.g. 15% items + exempt 0% items) print the charged rate,
+    # never an averaged one like «7%».
+    return headline_vat_rate(lines)
 
 
 def _item_rows_blue(lines: list[dict[str, Any]], show_unit: bool = True, show_desc: bool = False) -> str:
@@ -1308,7 +1299,7 @@ def build_phase1_invoice_html_v5(data: dict[str, Any]) -> str:
   <table class="tot">
     <tbody>
       <tr><td class="k">المجموع قبل الضريبة</td><td class="val">{c["t_before"]}</td></tr>
-      <tr><td class="k">ضريبة القيمة المضافة 15%</td><td class="val">{c["t_vat"]}</td></tr>
+      <tr><td class="k">ضريبة القيمة المضافة {headline_vat_rate(lines)}%</td><td class="val">{c["t_vat"]}</td></tr>
       <tr class="g"><td>الإجمالي شامل الضريبة</td><td class="val">{c["t_after"]} ريال</td></tr>
     </tbody>
   </table>

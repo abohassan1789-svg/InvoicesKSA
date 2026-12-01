@@ -29,18 +29,19 @@ from app.services import saudi_zatca_generator as zatca_gen
 from app.models.sales_invoice import (
     CURRENCY_CODE,
     DEFAULT_UNIT_CODE,
-    DEFAULT_VAT_CATEGORY,
     DEFAULT_VAT_RATE,
     MAX_PRODUCT_CODE_LEN,
     MAX_PRODUCT_NAME_LEN,
     MAX_ITEM_DESCRIPTION_LEN,
     MAX_INVOICE_DISCOUNT_RATE,
+    MAX_VAT_RATE,
     MONEY_QUANT,
     PAYMENT_CASH,
     PAYMENT_CREDIT,
     QTY_PRICE_QUANT,
     STATUS_APPROVED,
     STATUS_DRAFT,
+    vat_category_for_rate,
 )
 from app.repositories.saudi_sales_invoice_repository import (
     SaudiSalesInvoiceRepository,
@@ -298,6 +299,10 @@ class SaudiSalesInvoiceService:
             raise SaudiSalesInvoiceValidationError(
                 f"{label}: نسبة الضريبة لا يمكن أن تكون سالبة."
             )
+        if vat_rate > MAX_VAT_RATE:
+            raise SaudiSalesInvoiceValidationError(
+                f"{label}: نسبة الضريبة يجب أن تكون بين 0 و100."
+            )
         vat_rate = vat_rate.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
         # Free-text line description (وصف الصنف): optional, trimmed, ≤ 500 chars.
@@ -319,7 +324,7 @@ class SaudiSalesInvoiceService:
             "item_description": description,
             "quantity": quantity,
             "unit_price": unit_price,
-            "vat_category_code": DEFAULT_VAT_CATEGORY,
+            "vat_category_code": vat_category_for_rate(vat_rate),
             "vat_rate": vat_rate,
             **amounts,
         }
@@ -593,7 +598,9 @@ class SaudiSalesInvoiceService:
                     "unit_price": _to_decimal(raw.get("price"), "السعر"),
                     "vat_rate": _to_decimal(raw.get("vat_rate"), "نسبة الضريبة"),
                     "unit_code": DEFAULT_UNIT_CODE,
-                    "vat_category_code": DEFAULT_VAT_CATEGORY,
+                    "vat_category_code": vat_category_for_rate(
+                        _to_decimal(raw.get("vat_rate"), "نسبة الضريبة")
+                    ),
                     "product_name_snapshot": raw.get("name") or "",
                     "line_amount_before_vat": _to_decimal(raw.get("before"), "الإجمالي"),
                     "vat_amount": _to_decimal(raw.get("vat_amount"), "الضريبة"),

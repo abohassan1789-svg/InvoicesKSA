@@ -2,6 +2,19 @@
 
 Last updated: 2026-09-19
 
+## Per-line VAT rate on the Saudi sales invoice (added 2026-12-01)
+
+- Quick-entry card has «الضريبة %» (`vat_rate_input`), default 15, reset to 15
+  after every add; it also applies to products picked from the search dialog.
+  The lines table's «نسبة الضريبة» cell is editable too (0–100, «%» accepted).
+- Service: rate validated 0–100; `vat_category_code` = «E» at 0%, «S» otherwise
+  (`vat_category_for_rate` in `app/models/sales_invoice.py`). Totals were
+  already per-line (discount spread proportionally), so no change there.
+- Prints: the totals-row rate comes from `headline_vat_rate(lines)` — a single
+  rate prints as is, mixed rates print the highest (15), never an average. The
+  hard-coded «15%» labels (phase-1 v5, v10, v12, v14 header, simplified 1–3) follow it.
+- Cashier (POS) screen is unchanged — still fixed at 15%.
+
 ## «ثمار اليرموك» — Invoice Replica + Statement Template 24 (added 2026-10-22)
 
 Two replicas of the user's Odoo PDFs (شركة ثمار اليرموك → شركة نورة حزام سعيد الثبيتى):

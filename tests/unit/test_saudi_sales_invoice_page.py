@@ -613,6 +613,51 @@ def test_add_line_defaults_vat_15_and_decimal_totals(page):
     assert page.total_value.text() == "115.00"
 
 
+def test_exempt_item_at_zero_vat_and_mixed_totals(page):
+    """«الضريبة %» in the entry card: 0 for an exempt item, back to 15 after add."""
+    page.on_new()
+    assert page.vat_rate_input.text() == "15"
+    page.item_combo.setCurrentIndex(1)  # product 1 — taxable
+    page.qty_input.setText("2")
+    page.price_input.setText("50")
+    page._on_add_line()
+    page.item_combo.setCurrentIndex(2)  # product 2 — exempt
+    page.qty_input.setText("1")
+    page.price_input.setText("30")
+    page.vat_rate_input.setText("0")
+    page._on_add_line()
+
+    assert page.vat_rate_input.text() == "15"  # a 0 never carries over
+    assert page.lines_table.item(1, COL_VAT_RATE).text() == "0%"
+    meta = page.lines_table.item(1, 0).data(Qt.UserRole)
+    assert meta["vat_rate"] == Decimal("0.00")
+    assert meta["vat"] == Decimal("0.00")
+    assert page.subtotal_value.text() == "130.00"
+    assert page.vat_value.text() == "15.00"
+    assert page.total_value.text() == "145.00"
+    assert [ln["vat_rate"] for ln in page._collect_lines()] == [Decimal("15.00"), Decimal("0.00")]
+
+
+def test_vat_rate_cell_is_editable_in_the_lines_table(page, monkeypatch):
+    page.on_new()
+    page.item_combo.setCurrentIndex(1)
+    page.qty_input.setText("2")
+    page.price_input.setText("50")
+    page._on_add_line()
+    assert page.lines_table.item(0, COL_VAT_RATE).flags() & Qt.ItemIsEditable
+
+    page.lines_table.item(0, COL_VAT_RATE).setText("0%")
+    assert page.lines_table.item(0, 0).data(Qt.UserRole)["vat_rate"] == Decimal("0.00")
+    assert page.vat_value.text() == "0.00"
+    assert page.total_value.text() == "100.00"
+
+    warnings = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: warnings.append(a))
+    page.lines_table.item(0, COL_VAT_RATE).setText("150")
+    assert warnings  # out of range → rejected and reverted
+    assert page.lines_table.item(0, COL_VAT_RATE).text() == "0%"
+
+
 def test_invoice_discount_percentage_updates_tax_and_final_total(page):
     page.on_new()
     page.item_combo.setCurrentIndex(1)  # product 1

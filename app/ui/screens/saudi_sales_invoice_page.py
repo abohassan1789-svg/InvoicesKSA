@@ -52,6 +52,7 @@ from PySide6.QtWidgets import (
 from app.models.sales_invoice import (
     DEFAULT_UNIT_CODE,
     DEFAULT_VAT_RATE,
+    MAX_VAT_RATE,
     MAX_PRODUCT_CODE_LEN,
     MAX_PRODUCT_NAME_LEN,
     MAX_ITEM_DESCRIPTION_LEN,
@@ -882,6 +883,12 @@ class SaudiSalesInvoicePage(QWidget):
         self.price_input = QLineEdit("0")
         self.price_input.setMinimumWidth(120)
         self.price_input.setAlignment(Qt.AlignRight | Qt.AlignVCenter | Qt.AlignAbsolute)
+        # «نسبة الضريبة %» per line (user, 2026-12-01): 15 by default, 0 for an
+        # exempt item. Goes back to 15 after every add so a 0 never carries over.
+        self.vat_rate_input = QLineEdit(self._fmt_qty(DEFAULT_VAT_RATE))
+        self.vat_rate_input.setMinimumWidth(90)
+        self.vat_rate_input.setAlignment(Qt.AlignRight | Qt.AlignVCenter | Qt.AlignAbsolute)
+        self.vat_rate_input.setToolTip("نسبة ضريبة القيمة المضافة للصنف — 15 افتراضيًا، 0 للصنف المعفى")
 
         self.add_line_button = QPushButton("إضافة إلى الفاتورة")
         self.add_line_button.setIcon(si_icon("fa5s.plus", color="#FFFFFF"))
@@ -919,6 +926,7 @@ class SaudiSalesInvoicePage(QWidget):
         self._price_field_label = price_box.findChild(QLabel)
         row.addWidget(qty_box)
         row.addWidget(price_box)
+        row.addWidget(self._labeled("الضريبة %", self.vat_rate_input))
         row.addWidget(self.add_line_button)
         row.addWidget(self.new_line_button)
         row.addWidget(self.remove_line_button)
@@ -1122,6 +1130,10 @@ class SaudiSalesInvoicePage(QWidget):
             return
         # Every picked product goes straight onto the invoice with quantity 1 at
         # its list price; the user then edits qty/price in the lines table.
+        try:
+            vat_rate = self._parse_vat_rate(self.vat_rate_input.text())
+        except ValueError:
+            vat_rate = DEFAULT_VAT_RATE
         for rec in dialog.selected_rows:
             price = Decimal(str(rec["price"])) if rec.get("price") is not None else Decimal("0")
             self._add_or_merge_line(
@@ -1130,7 +1142,7 @@ class SaudiSalesInvoicePage(QWidget):
                 name=str(rec.get("item_name") or ""),
                 qty=Decimal("1"),
                 price=price,
-                vat_rate=DEFAULT_VAT_RATE,
+                vat_rate=vat_rate,
                 unit_code=DEFAULT_UNIT_CODE,
             )
         last = dialog.selected_rows[-1]
@@ -1217,6 +1229,7 @@ class SaudiSalesInvoicePage(QWidget):
         try:
             qty = self._parse(self.qty_input.text(), "الكمية")
             price = self._parse(self.price_input.text(), "السعر")
+            vat_rate = self._parse_vat_rate(self.vat_rate_input.text())
         except ValueError as exc:
             QMessageBox.warning(self, "قيمة غير صالحة", str(exc))
             return
@@ -1232,10 +1245,11 @@ class SaudiSalesInvoicePage(QWidget):
             name=str(rec.get("item_name") or ""),
             qty=qty,
             price=price,
-            vat_rate=DEFAULT_VAT_RATE,
+            vat_rate=vat_rate,
             unit_code=DEFAULT_UNIT_CODE,
         )
         self.qty_input.setText("1")
+        self._reset_vat_rate_input()
         self._mark_dirty()
 
     def _add_free_line_from_card(self) -> None:
@@ -1253,6 +1267,7 @@ class SaudiSalesInvoicePage(QWidget):
         try:
             qty = self._parse(self.qty_input.text(), "الكمية")
             price = self._parse(self.price_input.text(), "السعر")
+            vat_rate = self._parse_vat_rate(self.vat_rate_input.text())
         except ValueError as exc:
             QMessageBox.warning(self, "قيمة غير صالحة", str(exc))
             return
@@ -1270,12 +1285,13 @@ class SaudiSalesInvoicePage(QWidget):
             return
         self._add_or_merge_line(
             product_id=None, code=code, name=name, qty=qty, price=price,
-            vat_rate=DEFAULT_VAT_RATE, unit_code=DEFAULT_UNIT_CODE,
+            vat_rate=vat_rate, unit_code=DEFAULT_UNIT_CODE,
         )
         self.item_combo.setCurrentIndex(0)
         self.item_code_input.clear()
         self.qty_input.setText("1")
         self.price_input.setText("0")
+        self._reset_vat_rate_input()
         self._mark_dirty()
 
     def _add_or_merge_line(self, product_id, code, name, qty, price, vat_rate, unit_code) -> None:
@@ -1320,12 +1336,12 @@ class SaudiSalesInvoicePage(QWidget):
                 COL_QTY: self._fmt_qty(meta["qty"]),
                 COL_PRICE: self._fmt_qty(meta["price"]),
                 COL_BEFORE: f"{meta['before']:,.2f}",
-                COL_VAT_RATE: f"{meta['vat_rate']:g}%",
+                COL_VAT_RATE: f"{Decimal(str(meta['vat_rate'])).normalize():f}%",
                 COL_VAT: f"{meta['vat']:,.2f}",
                 COL_TOTAL: f"{meta['total']:,.2f}",
             }
             # «وصف الصنف» is per-line text, so it is editable on registered lines too.
-            editable_cols = {COL_QTY, COL_PRICE, COL_DESC} | ({COL_CODE, COL_NAME} if is_free else set())
+            editable_cols = {COL_QTY, COL_PRICE, COL_VAT_RATE, COL_DESC} | ({COL_CODE, COL_NAME} if is_free else set())
             for c, text in cells.items():
                 item = self.lines_table.item(r, c)
                 item.setText(text)
@@ -1432,7 +1448,9 @@ class SaudiSalesInvoicePage(QWidget):
                 return
 
     def _on_cell_changed(self, row: int, col: int) -> None:
-        if self._suspend_cell_signal or col not in (COL_QTY, COL_PRICE, COL_CODE, COL_NAME, COL_DESC):
+        if self._suspend_cell_signal or col not in (
+            COL_QTY, COL_PRICE, COL_VAT_RATE, COL_CODE, COL_NAME, COL_DESC
+        ):
             return
         # The cells can already be gone when the signal arrives (row removal, or
         # the table being torn down), so never assume they are still there.
@@ -1451,7 +1469,10 @@ class SaudiSalesInvoicePage(QWidget):
             self._edit_free_item_text(row, col, meta, text)
             return
         try:
-            value = self._parse(text, "القيمة")
+            if col == COL_VAT_RATE:
+                value = self._parse_vat_rate(text)
+            else:
+                value = self._parse(text, "القيمة")
             if col == COL_QTY and value <= 0:
                 raise ValueError("الكمية يجب أن تكون أكبر من صفر.")
             if col == COL_PRICE and value < 0:
@@ -1460,7 +1481,7 @@ class SaudiSalesInvoicePage(QWidget):
             QMessageBox.warning(self, "قيمة غير صالحة", str(exc))
             self._write_row(row, meta)  # revert to previous good value
             return
-        meta["qty" if col == COL_QTY else "price"] = value
+        meta[{COL_QTY: "qty", COL_PRICE: "price", COL_VAT_RATE: "vat_rate"}[col]] = value
         self._write_row(row, meta)
         self._refresh_totals()
         self._mark_dirty()
@@ -1622,6 +1643,17 @@ class SaudiSalesInvoicePage(QWidget):
             raise ValueError(f"{field}: قيمة رقمية غير صالحة.")
         return value
 
+    @classmethod
+    def _parse_vat_rate(cls, text: str) -> Decimal:
+        """A typed VAT rate («15», «15%», «0») → Decimal, 0–100, 2 decimals."""
+        value = cls._parse((text or "").replace("%", "").replace("٪", ""), "نسبة الضريبة")
+        if value < 0 or value > MAX_VAT_RATE:
+            raise ValueError("نسبة الضريبة يجب أن تكون بين 0 و100.")
+        return value.quantize(Decimal("0.01"))
+
+    def _reset_vat_rate_input(self) -> None:
+        self.vat_rate_input.setText(self._fmt_qty(DEFAULT_VAT_RATE))
+
     @staticmethod
     def _fmt_qty(value: Decimal) -> str:
         normalized = value.normalize()
@@ -1649,6 +1681,7 @@ class SaudiSalesInvoicePage(QWidget):
         self.item_code_input.setReadOnly(not editable)
         self.qty_input.setReadOnly(not editable)
         self.price_input.setReadOnly(not editable)
+        self.vat_rate_input.setReadOnly(not editable)
         self.add_line_button.setEnabled(editable)
         self.new_line_button.setEnabled(editable)
         self.remove_line_button.setEnabled(editable)

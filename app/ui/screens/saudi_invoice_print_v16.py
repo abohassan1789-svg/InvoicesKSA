@@ -31,6 +31,7 @@ import html
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import headline_vat_rate
 from app.ui.screens.saudi_invoice_print import (
     QR_PRINT_PX,
     company_logo_data_uri,
@@ -186,8 +187,7 @@ def build_invoice_html_v16(data: dict[str, Any]) -> str:
     vat_total = totals.get("vat", 0)
     grand_total = totals.get("total", 0)
 
-    rates = {_dec(ln.get("vat_rate")).normalize() for ln in lines if ln.get("vat_rate") not in (None, "")}
-    vat_rate = f"{rates.pop():f}" if len(rates) == 1 else "15"
+    vat_rate = headline_vat_rate(lines)
 
     # ---- seller block (name/address centred, CR/VAT right-aligned — as the source) ----
     # User 2026-10-06: the WHOLE seller block is centred (text-align:center), and it

@@ -40,6 +40,7 @@ import html
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.models.sales_invoice import headline_vat_rate
 from app.ui.screens.invoice_pagination import paginate, row_height, sheet_style, wrapped_lines
 from app.ui.screens.saudi_invoice_print import (
     QR_PRINT_PX,
@@ -171,8 +172,7 @@ def _ltr(text: str) -> str:
 
 
 def _vat_rate(lines: list[dict[str, Any]]) -> str:
-    rates = {_dec(ln.get("vat_rate")).normalize() for ln in lines if ln.get("vat_rate") not in (None, "")}
-    return f"{rates.pop():f}" if len(rates) == 1 else "15"
+    return headline_vat_rate(lines)
 
 
 def _columns(show_unit: bool, show_desc: bool) -> list[tuple[str, str, int]]:

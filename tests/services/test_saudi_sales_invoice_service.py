@@ -328,6 +328,52 @@ def test_vat_defaults_to_15_when_absent():
     assert lines[0]["vat_amount"] == Decimal("30.00")
 
 
+# --- per-line VAT rate (exempt items at 0%) ---------------------------------
+
+def test_line_vat_rate_is_editable_and_zero_marks_the_line_exempt():
+    svc = make_service()
+    lines = svc.build_lines([
+        {"product_id": 1, "quantity": "2", "unit_price": "100", "vat_rate": "15"},
+        {"product_id": 2, "quantity": "1", "unit_price": "50", "vat_rate": "0"},
+    ])
+    assert [ln["vat_rate"] for ln in lines] == [Decimal("15.00"), Decimal("0.00")]
+    assert [ln["vat_amount"] for ln in lines] == [Decimal("30.00"), Decimal("0.00")]
+    assert lines[1]["line_total_including_vat"] == Decimal("50.00")
+    assert [ln["vat_category_code"] for ln in lines] == ["S", "E"]
+
+
+@pytest.mark.parametrize("rate", ["-1", "100.01"])
+def test_line_vat_rate_must_be_between_zero_and_one_hundred(rate):
+    svc = make_service()
+    with pytest.raises(SaudiSalesInvoiceValidationError, match="نسبة الضريبة"):
+        svc.build_lines([{"product_id": 1, "quantity": "1", "unit_price": "10", "vat_rate": rate}])
+
+
+def test_mixed_rate_invoice_totals_tax_only_the_taxable_lines():
+    svc = make_service()
+    result = svc.create_draft(valid_form(lines=[
+        {"product_id": 1, "quantity": "3", "unit_price": "150.00", "vat_rate": "15"},
+        {"product_id": 2, "quantity": "2", "unit_price": "100.00", "vat_rate": "0"},
+    ]))
+    header = result["header"]
+    assert header["subtotal_before_vat"] == Decimal("650.00")
+    assert header["vat_total"] == Decimal("67.50")
+    assert header["total_including_vat"] == Decimal("717.50")
+    xml = result["zatca"]["generated_xml"].decode("utf-8")
+    assert "<cbc:ID>E</cbc:ID>" in xml and "<cbc:Percent>0.00</cbc:Percent>" in xml
+
+
+def test_mixed_rate_discount_keeps_the_exempt_line_untaxed():
+    svc = make_service()
+    totals = svc.compute_totals([
+        {"line_amount_before_vat": Decimal("450.00"), "vat_amount": Decimal("67.50")},
+        {"line_amount_before_vat": Decimal("200.00"), "vat_amount": Decimal("0.00")},
+    ], invoice_discount_rate=Decimal("10.00"))
+    assert totals["subtotal_after_discount"] == Decimal("585.00")
+    assert totals["vat_total"] == Decimal("60.75")
+    assert totals["total_including_vat"] == Decimal("645.75")
+
+
 # --- unregistered items (no product_id) -------------------------------------
 
 def test_unregistered_line_keeps_typed_code_and_name_without_a_product():
